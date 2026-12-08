@@ -1,0 +1,1 @@
+{"name":"samb-hardened","private":true,"version":"2.7.1","description":"SAMB/NFSW Polygon limit-order hardened 🔬 zync + 🦞","dependencies":{"solc":"^0.8.26"}}

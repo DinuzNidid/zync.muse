@@ -1,0 +1,844 @@
+{
+ "WETH": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 22.859760361789608,
+  "paused": "n/a",
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "USDC.E": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.01652645070185414,
+  "paused": false,
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "SAND": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.000454440686383797,
+  "paused": "n/a",
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "WAVAX": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.06309231497855358,
+  "paused": false,
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "DAI": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.016494864485280637,
+  "paused": "n/a",
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "MANA": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.000784235434073493,
+  "paused": "n/a",
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "USDC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.016588529048679454,
+  "paused": false,
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "LDO": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.003119344277631036,
+  "paused": "n/a",
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "UNI": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.063714370694956,
+  "paused": "n/a",
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "AAVE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 1.2994054253684482,
+  "paused": "n/a",
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "LINK": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.12351411197603512,
+  "paused": "n/a",
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "CRV": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": 0.00213607468640138,
+  "paused": "n/a",
+  "sellable": true,
+  "sell_check": "legacy-quote-and-transfer"
+ },
+ "POLYDOGE": {
+  "transfer_sim": "REVERT: {\"code\": 3, \"message\": \"execution reverted: ERC20: transfer amount exceeds balance\", \"data\": \"0x08c379a000000000000000000000000000000000000000000000000000000000",
+  "paused": "n/a",
+  "sellable": true,
+  "checked_by": "nfsw_polygon_token_safety 2.1 (GhostBird audit pass 2026-12-06)",
+  "transfer_pair_sim": "REVERT: {\"code\": 3, \"message\": \"execution reverted: ERC20: transfer amount exceeds balance\", \"data\": \"0x08c379a000000000000000000000000000000000000000000000000000000000",
+  "transferFrom_sim": "ok (reverts on allowance as expected)",
+  "fee_on_transfer": "NOT-TESTED (needs balance deltas on a fork or real tx)",
+  "user_override": "2026-12-06 user approved override (bid 0.0000000000001 wPOL); pair-transfer sim reverts, earlier check passed",
+  "sell_check": "override"
+ },
+ "WBTC": {
+  "transfer_sim": "REVERT: Remote end closed connection without response",
+  "paused": "n/a",
+  "sellable": true,
+  "checked_by": "nfsw_polygon_token_safety 2.1 (GhostBird audit pass 2026-12-06)",
+  "transfer_pair_sim": "REVERT: {\"code\": 3, \"message\": \"execution reverted: ERC20: transfer amount exceeds balance\", \"data\": \"0x08c379a000000000000000000000000000000000000000000000000000000000",
+  "transferFrom_sim": "ok (reverts on allowance as expected)",
+  "fee_on_transfer": "NOT-TESTED (needs balance deltas on a fork or real tx)",
+  "note": "2026-12-06: QuickSwap router quote ok (0.001 WBTC -> 4.04 wPOL); pair-transfer sim inconclusive (pair holds 375 raw)",
+  "sell_check": "inconclusive"
+ },
+ "KOM": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "PGEN": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "SPEPE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "AMUSDC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "E8": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "EXO": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "ADDY": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "AURORA": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "GONE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "NIGHT": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CTF": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "SHI3LD": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CRETA": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "GAINS": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "BALL": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "GEOD": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CPR": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "MIMATIC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "BONE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "SFL": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "SEN": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "ETH2X-FLI-P": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "POLYGOLD": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "SPADE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "GAIA": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CULO": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "PUP": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "LGNS": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "WOLF": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CONE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "KOGECOIN": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "XCCX": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "KC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "POLYPAD": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "TITAN": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "NSFW": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "VERSE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "SCAI": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "ZCX": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "QUICK": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "GENI": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "DUBBZ": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "AI": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "PINE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "RING": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "OCEAN": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "ABOND": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CHAIN": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "LUCHOW": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "COLLAR": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "MASQ": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "GHST": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "SUPER": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "IFARM": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CTSI": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CEL": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "HEX": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "SWAP": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "KRW": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "TEL": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "COSMIC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "PLR": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "GUARD": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "SURE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "GBYTE": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CYC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "MCHC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "ADS": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "IOEN": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "GAJ": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "CNTR": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "KIT": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "BCMC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "IXS": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "ELON": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "FODL": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "DAFI": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "UST": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "DWEB": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "TOWER": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "UFI": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "REVV": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "STMATIC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "PPC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "FLUID": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "MATICX": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "JM": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "JPYC": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "PIKA": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "USDT0": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "PSP": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ },
+ "MARCO": {
+  "transfer_sim": "ok",
+  "sell_quote_wpol": null,
+  "paused": "n/a",
+  "sellable": true,
+  "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
+  "sell_check": "legacy-pair-origin"
+ }
+}

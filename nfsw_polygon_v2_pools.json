@@ -1,0 +1,634 @@
+{
+ "WBTC": {
+  "pair": "0x2fa26a969e8b77ef3195d1a3da6c9d80c44908c0",
+  "wpol_reserve": 4.0542566617212215,
+  "token_reserve_raw": 375
+ },
+ "WETH": {
+  "pair": "0xadbf1854e5883eb8aa7baf50705338739e558e5b",
+  "wpol_reserve": 2449009.2391565638,
+  "token_reserve_raw": 106700627079980723174,
+  "snapshot_ts": 1796570514
+ },
+ "USDC": {
+  "pair": "0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2",
+  "wpol_reserve": 9132.370248934567,
+  "token_reserve_raw": 546038875
+ },
+ "USDT": {
+  "pair": "0x06b8b778ca93c6c6f643a1dbba55944dcca45ea4",
+  "wpol_reserve": 0.6369312341967055,
+  "token_reserve_raw": 48684
+ },
+ "DAI": {
+  "pair": "0xeef611894ceae652979c9d0dae1deb597790c6ee",
+  "wpol_reserve": 39792.28266170226,
+  "token_reserve_raw": 2473752658627191400229,
+  "snapshot_ts": 1796570522
+ },
+ "LINK": {
+  "pair": "0x3c986748414a812e455dcd5418246b8fded5c369",
+  "wpol_reserve": 1921.2253545560068,
+  "token_reserve_raw": 15680081520223946582,
+  "snapshot_ts": 1796570534
+ },
+ "UNI": {
+  "pair": "0xc45092e7e73951c6668f6c46acfca9f2b1c69aef",
+  "wpol_reserve": 4565.5021074803235,
+  "token_reserve_raw": 70567623785831354562,
+  "snapshot_ts": 1796570528
+ },
+ "AAVE": {
+  "pair": "0x0554059d42e26f35cc958581c71fdfd92405d02f",
+  "wpol_reserve": 2456.3870084040173,
+  "token_reserve_raw": 1824413148172183666,
+  "snapshot_ts": 1796570530
+ },
+ "CRV": {
+  "pair": "0x634f9d9f8680349b518cb615017c105af46ccfd2",
+  "wpol_reserve": 1608.748285135855,
+  "token_reserve_raw": 773763331137439650022,
+  "snapshot_ts": 1796570536
+ },
+ "SUSHI": {
+  "pair": "0x0b3a76d33d93b2651dbf03b102eefa9500e89243",
+  "wpol_reserve": 4.780704944354754,
+  "token_reserve_raw": 2448180071565034832
+ },
+ "SNX": {
+  "pair": "0x4bb82c6e51fd21760675d624341ffc32b5f0f4ac",
+  "wpol_reserve": 0.001449189810186846,
+  "token_reserve_raw": 801942082446741
+ },
+ "COMP": {
+  "pair": "0xbc7de021cc17a0399bee6b9fe9531e78c10526a7",
+  "wpol_reserve": 4.810125640425687,
+  "token_reserve_raw": 21723341252989193
+ },
+ "MKR": {
+  "pair": "0x3a1220e2c867325185ce768414c0f4cc3991e0b8",
+  "wpol_reserve": 0.4766481257640306,
+  "token_reserve_raw": 26613082411539
+ },
+ "GRT": {
+  "pair": "0xefc807a269402a812ac70c47de3e7adb1b8ca641",
+  "wpol_reserve": 2.719646662155e-06,
+  "token_reserve_raw": 13233071426455
+ },
+ "LDO": {
+  "pair": "0xa0f330f5fc47ee7a3297dbd6be6fe60cd0346b26",
+  "wpol_reserve": 6414.981453378067,
+  "token_reserve_raw": 1982163123997136620221,
+  "snapshot_ts": 1796570526
+ },
+ "SAND": {
+  "pair": "0x369582d2010b6ed950b571f4101e3bb9b554876f",
+  "wpol_reserve": 999609.598412155,
+  "token_reserve_raw": 2156368926800487659820713,
+  "snapshot_ts": 1796570516
+ },
+ "MANA": {
+  "pair": "0x6b0ce31ead9b14c2281d80a5dde903ab0855313a",
+  "wpol_reserve": 12715.832409574943,
+  "token_reserve_raw": 15441889662546128726313,
+  "snapshot_ts": 1796570524
+ },
+ "APE": {
+  "pair": "0x081b8b431faf6e94bc947d50ad022a05567000f4",
+  "wpol_reserve": 0.000535094648904072,
+  "token_reserve_raw": 470458473238253
+ },
+ "AVAX": {
+  "pair": "0xd4634a9705b3d47bd39e2f1ff50bba0cff622c8f",
+  "wpol_reserve": 0.3782251424197611,
+  "token_reserve_raw": 4434974124279869
+ },
+ "WAVAX": {
+  "pair": "0xeb477ae74774b697b5d515ef8ca09e24fee413b5",
+  "wpol_reserve": 57061.04539633429,
+  "token_reserve_raw": 887664039262343298068,
+  "snapshot_ts": 1796570518
+ },
+ "WSTETH": {
+  "pair": "0x0f42baca1e52462fa62818f321dc9fd88538d7e9",
+  "wpol_reserve": 80.29327271249487,
+  "token_reserve_raw": 2899912897474238
+ },
+ "RETH": {
+  "pair": null
+ },
+ "CBETH": {
+  "pair": null
+ },
+ "WSOL": {
+  "pair": "0xbbb94518c92bb24adec2175353ae4c62a023c34a",
+  "wpol_reserve": 0.13526340460573977,
+  "token_reserve_raw": 138079
+ },
+ "WBNB": {
+  "pair": "0x06a97ac7be12478e7549803018d54859f17b7109",
+  "wpol_reserve": 4.76822212608e-06,
+  "token_reserve_raw": 871283331
+ },
+ "USDC.E": {
+  "pair": "0x6e7a5fafcec6bb1e78bae2a1f0b612012bf14827",
+  "wpol_reserve": 3936475.4033076265,
+  "token_reserve_raw": 237478336685
+ },
+ "BONK": {
+  "pair": "0x9e76388ac98996d3c22efd7d71711d900bbaf3b0",
+  "wpol_reserve": 0.7284682192540198,
+  "token_reserve_raw": 2435654282
+ },
+ "YFI": {
+  "pair": "0x020955c170fd4ffc85c42f9a1b02e4f599606cf5",
+  "wpol_reserve": 0.7270589583174704,
+  "token_reserve_raw": 34441593066299
+ },
+ "BAL": {
+  "pair": "0xa3f2ce9f86f2e7e18df141b6544fc906ad43f434",
+  "wpol_reserve": 7.6307569065279495,
+  "token_reserve_raw": 4369848336142431112
+ },
+ "BAT": {
+  "pair": "0x0838a1b1295ef395ac91761adb5025c67f304816",
+  "wpol_reserve": 2.059551282501529,
+  "token_reserve_raw": 1923375616442570070
+ },
+ "ANKR": {
+  "pair": "0xfa9c5452539e50bd3ca3ef54ce953cb17341de7f",
+  "wpol_reserve": 0.012906385672449344,
+  "token_reserve_raw": 311810752416095084
+ },
+ "FRAX": {
+  "pair": "0x9e5555f362393aaab5c66b31797356c077ed93ba",
+  "wpol_reserve": 6.3292585042404355,
+  "token_reserve_raw": 382208801247549111
+ },
+ "POLYDOGE": {
+  "pair": "0x264e6bc3f95633725658e4d9640f7f7d9100f6ac",
+  "wpol_reserve": 64250.92870616283,
+  "token_reserve_raw": 27164774131481603221867793751265,
+  "snapshot_ts": 1796570662
+ },
+ "KOM": {
+  "pair": "0xe0a1fd98e9d151babce27fa169ae5d0ff180f1a4",
+  "wpol_reserve": 7780.317319981735,
+  "token_reserve_raw": 2916724124312367
+ },
+ "PGEN": {
+  "pair": "0xb6fbb59945c7dd8a1282c47a60fba77081c8cc2c",
+  "wpol_reserve": 12132.636704889956,
+  "token_reserve_raw": 80591544454619776736815843
+ },
+ "SPEPE": {
+  "pair": "0x63e6248de42c6d1e9dbe426de740ed987415bed7",
+  "wpol_reserve": 16084.833140585508,
+  "token_reserve_raw": 203461974681547717409662410906
+ },
+ "AMUSDC": {
+  "pair": "0xf4959591141f08ceda592fe6b51f6b1cddceca17",
+  "wpol_reserve": 199.49368992234926,
+  "token_reserve_raw": 10951311
+ },
+ "E8": {
+  "pair": "0x053c9033127844c2683caeeda4605cf2cf52c462",
+  "wpol_reserve": 40395.5415912239,
+  "token_reserve_raw": 3411665772643658240263
+ },
+ "EXO": {
+  "pair": "0xbb8814ba0efe03c944cb10ca5c293da97bbebd56",
+  "wpol_reserve": 341.30639186694907,
+  "token_reserve_raw": 249634078460567781815710
+ },
+ "ADDY": {
+  "pair": "0xf2055643108305d6a56278f5f0191cd0286c7edc",
+  "wpol_reserve": 140.38014714738134,
+  "token_reserve_raw": 1616256196001663309684
+ },
+ "AURORA": {
+  "pair": "0x55e7adc472d945032b00911816a49dbef140f713",
+  "wpol_reserve": 2240.3875626220365,
+  "token_reserve_raw": 206212785427150795427354
+ },
+ "GONE": {
+  "pair": "0xbb19343a40d70010abe78014669223cf3c39df9b",
+  "wpol_reserve": 26089.61892010305,
+  "token_reserve_raw": 10037538168694220033071820724
+ },
+ "NIGHT": {
+  "pair": "0xd2d09e2cff1e7f927b91664f9b78dd13d4510a07",
+  "wpol_reserve": 70436.49522669135,
+  "token_reserve_raw": 1195530827179349977
+ },
+ "CTF": {
+  "pair": "0x7926ff860c1593e2473f6e28062e5a46230a813c",
+  "wpol_reserve": 16790.53531335502,
+  "token_reserve_raw": 137700969385841097539046
+ },
+ "SHI3LD": {
+  "pair": "0x982c1f90381e31e7b7dbba8708126532b7cb7df6",
+  "wpol_reserve": 1922.2432674027934,
+  "token_reserve_raw": 729920905546388837472507
+ },
+ "CRETA": {
+  "pair": "0x2470e01e59a044184c8e4957827f79b1a051bfa4",
+  "wpol_reserve": 4075.894096052098,
+  "token_reserve_raw": 253067742454780577979657
+ },
+ "GAINS": {
+  "pair": "0x71083873027583cf3b6a94c5baddc20482c587ee",
+  "wpol_reserve": 1720.4090013156876,
+  "token_reserve_raw": 431821298857288131549
+ },
+ "BALL": {
+  "pair": "0xe11eb426206960e9533828031cdfed0b4b61749c",
+  "wpol_reserve": 2003.3546449002595,
+  "token_reserve_raw": 7977331743085809886896
+ },
+ "GEOD": {
+  "pair": "0x0d78bd69a0535be801d904ce1d29973e77141716",
+  "wpol_reserve": 2499.308180620969,
+  "token_reserve_raw": 854496783267573873437
+ },
+ "CPR": {
+  "pair": "0x2c359f25b6f9a68eede31cf7da68a7bffd7b1c13",
+  "wpol_reserve": 5994.785044369198,
+  "token_reserve_raw": 5589568325
+ },
+ "MIMATIC": {
+  "pair": "0x7805b64e2d99412d3b8f10dfe8fc55217c5cc954",
+  "wpol_reserve": 1386.4015415040599,
+  "token_reserve_raw": 85647791325575422984
+ },
+ "BONE": {
+  "pair": "0x2d10b334646f6e61f2556c0f7eda2ff3d82d001e",
+  "wpol_reserve": 2420.5897154017002,
+  "token_reserve_raw": 171094058345984417775832
+ },
+ "SFL": {
+  "pair": "0x6f9e92dd4734c168a734b873dc3db77e39552eb6",
+  "wpol_reserve": 87208.34908442848,
+  "token_reserve_raw": 143815556528091297155097
+ },
+ "SEN": {
+  "pair": "0xd6c2de543dd1570315cc0bebcdaea522553b7e2b",
+  "wpol_reserve": 18024.87805537151,
+  "token_reserve_raw": 1273889454077386142593630
+ },
+ "ETH2X-FLI-P": {
+  "pair": "0x381e1b08aad5390fa08eb5c18b87849812149e96",
+  "wpol_reserve": 328.31899720854847,
+  "token_reserve_raw": 6470785698915514725
+ },
+ "POLYGOLD": {
+  "pair": "0x9caf7bbeb28e4e69dbb255017d231d98d0e1ca9c",
+  "wpol_reserve": 1444.9806867833322,
+  "token_reserve_raw": 1415848907959166843548
+ },
+ "SPADE": {
+  "pair": "0x46a139e6f19b69f5d383f1e1a10bdfb8d3e03f1f",
+  "wpol_reserve": 266.4871336960834,
+  "token_reserve_raw": 3998118058873329858524
+ },
+ "GAIA": {
+  "pair": "0x6688f4189c0edaec232ccf49d769e8b96c453083",
+  "wpol_reserve": 597.957494313323,
+  "token_reserve_raw": 947746333240921076312184
+ },
+ "CULO": {
+  "pair": "0xdbcdbd5e1cb36f2c7497b0eb55a847354debc51b",
+  "wpol_reserve": 13358.194353745805,
+  "token_reserve_raw": 270449280619871751159
+ },
+ "PUP": {
+  "pair": "0xbc68d2a5920c4ffaea20e2be48a0e09055481976",
+  "wpol_reserve": 3135.8166477474806,
+  "token_reserve_raw": 1707952326343306760709
+ },
+ "LGNS": {
+  "pair": "0xd672907706f993e9b52ddb258da85ad77929f18c",
+  "wpol_reserve": 391.82313784107157,
+  "token_reserve_raw": 127641611639
+ },
+ "WOLF": {
+  "pair": "0x652a7b75c229850714d4a11e856052aac3e9b065",
+  "wpol_reserve": 36234.34890000248,
+  "token_reserve_raw": 101337678453710969556
+ },
+ "CONE": {
+  "pair": "0xf9739d81c5060cc48b74964819ea428efce098a5",
+  "wpol_reserve": 1008.778241482041,
+  "token_reserve_raw": 525293161022118922445806143
+ },
+ "KOGECOIN": {
+  "pair": "0x3885503aef5e929fcb7035fbdca87239651c8154",
+  "wpol_reserve": 12427.949980834039,
+  "token_reserve_raw": 5349792478501912
+ },
+ "XCCX": {
+  "pair": "0xcf0b0a0a12b7a53e888890c0d57b004956ec57cb",
+  "wpol_reserve": 306.9421221329176,
+  "token_reserve_raw": 916931713
+ },
+ "KC": {
+  "pair": "0x6e76fcb1e64d441b75721021f6b8e4fc1b41f65b",
+  "wpol_reserve": 89710.3567885739,
+  "token_reserve_raw": 160135885145766
+ },
+ "POLYPAD": {
+  "pair": "0x4f0135b0b4892d7f60206b336985f8014701fc01",
+  "wpol_reserve": 20325.75359753708,
+  "token_reserve_raw": 40525154369533492130583113
+ },
+ "TITAN": {
+  "pair": "0x1b29d2af57e90111aebc69b2f757a7263cb54932",
+  "wpol_reserve": 193.2808707763983,
+  "token_reserve_raw": 8439813460379432187676939207
+ },
+ "NSFW": {
+  "pair": "0x9646a93d64b19ad3e1a9ea6e4c2c112a41a59d3a",
+  "wpol_reserve": 51283.20684490836,
+  "token_reserve_raw": 1458246183850271591944102003
+ },
+ "VERSE": {
+  "pair": "0x5fe332f0ceb54d3f52dc4e7e6523a222d68122e0",
+  "wpol_reserve": 264.61969220963624,
+  "token_reserve_raw": 10538700843570293423274226
+ },
+ "SCAI": {
+  "pair": "0x6d1679832e8f913f8e2a27449b323ae6efdbc1ba",
+  "wpol_reserve": 3062.030428850676,
+  "token_reserve_raw": 912742817632202049913381
+ },
+ "ZCX": {
+  "pair": "0x1aeca28d0f816ae4e75fe35aefccdf1e23b3235c",
+  "wpol_reserve": 4981.492780362759,
+  "token_reserve_raw": 1087145356588238986787372
+ },
+ "QUICK": {
+  "pair": "0xf3eb2f17eafbf35e92c965a954c6e7693187057d",
+  "wpol_reserve": 19583.108866940922,
+  "token_reserve_raw": 467937615658551369444267
+ },
+ "GENI": {
+  "pair": "0x0908e17fd3ab85f107457cfb71d58d95efca9aa8",
+  "wpol_reserve": 278.5651214272898,
+  "token_reserve_raw": 254727514743644454
+ },
+ "DUBBZ": {
+  "pair": "0xa7f9659b0207471438f3b9e1d3e047e4dd6d4a9e",
+  "wpol_reserve": 516.0172269104113,
+  "token_reserve_raw": 262554930673930339209831
+ },
+ "AI": {
+  "pair": "0x994099df72e8e07182a9575bcbf84ce20281503b",
+  "wpol_reserve": 16102.388915897494,
+  "token_reserve_raw": 1891354492879280426149190261
+ },
+ "PINE": {
+  "pair": "0x7acf9f179219f382cdc754cc1b63a76c6a1d17da",
+  "wpol_reserve": 631.1829331488917,
+  "token_reserve_raw": 38937710904969673343565
+ },
+ "RING": {
+  "pair": "0x610a9007fd86c960ccb717783f88347a2c154d4e",
+  "wpol_reserve": 9685.061753406697,
+  "token_reserve_raw": 4459039343327378649949594
+ },
+ "OCEAN": {
+  "pair": "0x5a94f81d25c73eddbdd84b84e8f6d36c58270510",
+  "wpol_reserve": 1224.5323174968937,
+  "token_reserve_raw": 857937743150567088410
+ },
+ "ABOND": {
+  "pair": "0x27b00fe0413dfc2de52d18562a2d0fb353a9ce00",
+  "wpol_reserve": 305.5738483678456,
+  "token_reserve_raw": 80771824393743180835480
+ },
+ "CHAIN": {
+  "pair": "0xa54e44c7bfbcd2cf756af6fe9a112d782968fdd4",
+  "wpol_reserve": 219.12156119075323,
+  "token_reserve_raw": 5512348750465999522928
+ },
+ "LUCHOW": {
+  "pair": "0xc89a51803e4265a7a8bd10a114f58f09e09c50f0",
+  "wpol_reserve": 1785.18346012354,
+  "token_reserve_raw": 976454715112748649068897306
+ },
+ "COLLAR": {
+  "pair": "0xd4c903c28ad132a993d7d7cc01719e35cd4b6083",
+  "wpol_reserve": 5569.8123984524245,
+  "token_reserve_raw": 3543219981488937793281679325315
+ },
+ "MASQ": {
+  "pair": "0xb5a7c572741d77f34d2096f928beb6168f31a621",
+  "wpol_reserve": 1688.2365640221435,
+  "token_reserve_raw": 32587235846410545541342
+ },
+ "GHST": {
+  "pair": "0x1366c529a133d4153211410126f12aa4e31aaac5",
+  "wpol_reserve": 276.6753431371448,
+  "token_reserve_raw": 367047704603035778030
+ },
+ "SUPER": {
+  "pair": "0x7bf7324f9fb3f438f16559a3aa3cd06f391cfcfc",
+  "wpol_reserve": 1148.579018652805,
+  "token_reserve_raw": 730032447378377292686
+ },
+ "IFARM": {
+  "pair": "0x2a574629ca405fa43a8f21faa64ff73dd320f45b",
+  "wpol_reserve": 965.2043184922355,
+  "token_reserve_raw": 8034578645442130090
+ },
+ "CTSI": {
+  "pair": "0xb2e178aa4fa1f0b263a636e8b61e10886fc1938b",
+  "wpol_reserve": 213.4740701909147,
+  "token_reserve_raw": 890984868519729483966
+ },
+ "CEL": {
+  "pair": "0x7d341b151dbfbfe97714f3edec98e26f2dd0e532",
+  "wpol_reserve": 1314.4594982612261,
+  "token_reserve_raw": 204125182
+ },
+ "HEX": {
+  "pair": "0x32ae8e486d41e44b1ef044ef0164cbd3628796bc",
+  "wpol_reserve": 595.9786712523144,
+  "token_reserve_raw": 9512715790807
+ },
+ "SWAP": {
+  "pair": "0xa676e53a4da4730421954ae8e282e84a33e8ce92",
+  "wpol_reserve": 576.140553257994,
+  "token_reserve_raw": 1195370968369542755471
+ },
+ "KRW": {
+  "pair": "0x6b2187b2e431bf0a7485a4f0963f42c1ee2b975f",
+  "wpol_reserve": 1277.5192247284056,
+  "token_reserve_raw": 77265372257490471502321624
+ },
+ "TEL": {
+  "pair": "0x9b5c71936670e9f1f36e63f03384de7e06e60d2a",
+  "wpol_reserve": 30377.074197041395,
+  "token_reserve_raw": 96877931
+ },
+ "COSMIC": {
+  "pair": "0x085857a69bd877ba077557d3835844e225e6b39d",
+  "wpol_reserve": 651.012113203335,
+  "token_reserve_raw": 794199143981113687866909
+ },
+ "PLR": {
+  "pair": "0xa7ec31358a7478efe7a36d2ff3b7e3bc3bd87cb8",
+  "wpol_reserve": 5410.168720193616,
+  "token_reserve_raw": 756701810185615057601781
+ },
+ "GUARD": {
+  "pair": "0x24da803b430ed9fb61497dc987044394171ec15c",
+  "wpol_reserve": 634.9241591324859,
+  "token_reserve_raw": 15244408577483203847088
+ },
+ "SURE": {
+  "pair": "0x23250ee43d684278bd5e869a6a4a7682e5c7ad2a",
+  "wpol_reserve": 2071.6948771567227,
+  "token_reserve_raw": 2043813722671023422523921
+ },
+ "GBYTE": {
+  "pair": "0x692510dacfc02ef2bb57ddcfdfe5137650e29d5b",
+  "wpol_reserve": 757.573859421851,
+  "token_reserve_raw": 12305968720810741461
+ },
+ "CYC": {
+  "pair": "0x6ea88502bc127ef1a7f45fac6b7168fc0633ba51",
+  "wpol_reserve": 360.5826124274998,
+  "token_reserve_raw": 106896800366450071264
+ },
+ "MCHC": {
+  "pair": "0x0cdf4195ed44fd661b4df304fb453096671b4099",
+  "wpol_reserve": 2059.4736470536795,
+  "token_reserve_raw": 52182000377807850839947
+ },
+ "ADS": {
+  "pair": "0xdab27a384ba6c680c3d468ea32c36db939e7ec87",
+  "wpol_reserve": 1408.64446990001,
+  "token_reserve_raw": 31826799589825
+ },
+ "IOEN": {
+  "pair": "0x316bc12871c807020ef8c1bc7771061c4e7a04ed",
+  "wpol_reserve": 45662.80578192282,
+  "token_reserve_raw": 6883009704963883779330844
+ },
+ "GAJ": {
+  "pair": "0x8bafdf3a3faef45a08d2bc065e736d3d8c6fdfe7",
+  "wpol_reserve": 1485.9027876892408,
+  "token_reserve_raw": 40815426673541024892053
+ },
+ "CNTR": {
+  "pair": "0x06482d55a7fa6ac765ca5c53cca34d9d2970f9d5",
+  "wpol_reserve": 9274.627102564966,
+  "token_reserve_raw": 92497794064375735729363071
+ },
+ "KIT": {
+  "pair": "0x8508c3c65d8e3e9ba7fcf170eacf2f14930781a9",
+  "wpol_reserve": 363.6722879569077,
+  "token_reserve_raw": 155787155302562562301
+ },
+ "BCMC": {
+  "pair": "0xca3e450d0107db69cd7769641f62f419c42d5332",
+  "wpol_reserve": 2898.1168004667907,
+  "token_reserve_raw": 1832620918377629806898269
+ },
+ "IXS": {
+  "pair": "0xf87b839077db0e5ea5bf8b6460c8413abe72bc2b",
+  "wpol_reserve": 36915.91730122823,
+  "token_reserve_raw": 152051957655218685137130
+ },
+ "ELON": {
+  "pair": "0x29b6469ab9147c4bdf3a966961886733de9c8cf1",
+  "wpol_reserve": 100.21078487421515,
+  "token_reserve_raw": 442488440869441989468421722
+ },
+ "FODL": {
+  "pair": "0x2fc4dfcee8c331d54341f5668a6d9bcdd86f8e2f",
+  "wpol_reserve": 282.7502308711047,
+  "token_reserve_raw": 84418771643165077588680
+ },
+ "DAFI": {
+  "pair": "0x19de521cf66005e0277dbee71d67ae458c358d99",
+  "wpol_reserve": 14099.224544711326,
+  "token_reserve_raw": 13657874869074348582842317
+ },
+ "UST": {
+  "pair": "0x9b7e966fe005d616b5560e4baa7cfa8747d6cbb9",
+  "wpol_reserve": 17591.62075765903,
+  "token_reserve_raw": 350374087787
+ },
+ "DWEB": {
+  "pair": "0xfca921d46ab12b54eb22aabff798a4c861419ae0",
+  "wpol_reserve": 5300.498093840397,
+  "token_reserve_raw": 853532958223366667955697
+ },
+ "TOWER": {
+  "pair": "0xc74e7a5cdbf0c916d5bffa7b6bddd43ab46e72ea",
+  "wpol_reserve": 36807.45466633384,
+  "token_reserve_raw": 25155395256143225392520436
+ },
+ "UFI": {
+  "pair": "0x8095d1fb36138fc492337a63c52d03764d12e771",
+  "wpol_reserve": 541.1184768402178,
+  "token_reserve_raw": 42920316431627598274623
+ },
+ "REVV": {
+  "pair": "0x70bac420150c6481cfedadc0ef0ee509acad2f4e",
+  "wpol_reserve": 6386.929364559701,
+  "token_reserve_raw": 6174578943781572788195842
+ },
+ "STMATIC": {
+  "pair": "0x65752c54d9102bdfd69d351e1838a1be83c924c6",
+  "wpol_reserve": 25413.98112587906,
+  "token_reserve_raw": 22105427900073755867461
+ },
+ "PPC": {
+  "pair": "0x36ba2bd08964f1a3a2fcc4a9fea017716b6ad632",
+  "wpol_reserve": 6053.57033632841,
+  "token_reserve_raw": 1342328863
+ },
+ "FLUID": {
+  "pair": "0x8d230bc52ffeb77458e895766712d2103709e121",
+  "wpol_reserve": 142.9399479713173,
+  "token_reserve_raw": 8882000752163384233
+ },
+ "MATICX": {
+  "pair": "0xb0e69f24982791dd49e316313fd3a791020b8bf7",
+  "wpol_reserve": 45014.64582321055,
+  "token_reserve_raw": 37646116238876893468319
+ },
+ "JM": {
+  "pair": "0x3bd75a6a83f7efcedddfec7253ae6aefe9b3f813",
+  "wpol_reserve": 110.74030318831653,
+  "token_reserve_raw": 206655344112272
+ },
+ "JPYC": {
+  "pair": "0x85ee8f07dd203786401066b36f6fa7bac505ecab",
+  "wpol_reserve": 368.4121697621067,
+  "token_reserve_raw": 3478109292244284275701
+ },
+ "PIKA": {
+  "pair": "0x171f13ba4ff986dd61ecee27fb6b47dbff36a862",
+  "wpol_reserve": 221.2969766303381,
+  "token_reserve_raw": 12322541080777681883913882947
+ },
+ "USDT0": {
+  "pair": "0x604229c960e5cacf2aaeac8be68ac07ba9df81c3",
+  "wpol_reserve": 765262.9242539877,
+  "token_reserve_raw": 47937798670
+ },
+ "PSP": {
+  "pair": "0x7afc060acca7ec6985d982dd85cc62b111cac7a7",
+  "wpol_reserve": 1802.586939485496,
+  "token_reserve_raw": 222755222235808286793598
+ },
+ "MARCO": {
+  "pair": "0x21dea8c0146c42f4cf034c4ef5336c7db0ebc868",
+  "wpol_reserve": 41583.45056225769,
+  "token_reserve_raw": 19421090131044267690426388
+ }
+}
