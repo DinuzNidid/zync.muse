@@ -327,7 +327,12 @@
   "paused": "n/a",
   "sellable": true,
   "note": "added 2026-12-07 pool scan; transfer sim from pair ok",
-  "sell_check": "legacy-pair-origin"
+  "sell_check": "verified",
+  "checked_by": "nfsw_polygon_token_safety 2.2 (GhostBird lottery audit pass 2026-12-07)",
+  "transfer_pair_sim": "ok",
+  "transferFrom_sim": "ok (reverts on allowance as expected)",
+  "fee_on_transfer": "NOT-TESTED (needs balance deltas on a fork or real tx)",
+  "holder_note": "supplied holder"
  },
  "WOLF": {
   "transfer_sim": "ok",

@@ -59,7 +59,7 @@ sys.path.insert(0, HERE)                       # farm_lib lives next to this scr
 from eth_utils import keccak, to_checksum_address as cs
 from eth_abi import encode as abi_encode
 
-VERSION = "zync.muse lucky-lottery sniper limit order 🔬🦞🦁 v2.7.1-hardened (2026-12-08: vault, approval, exact-allowance, strict defaults, dry-run default)"
+VERSION = "zync.muse lucky-lottery sniper limit order 🔬🦞🦁 v2.7.2-expanded (2026-12-08: golden rules — sellable verified, >=50% below market, 10% total supply, never skip silently; vault, exact-allowance, dry-run default)"
 DEFAULT_RPC = "https://polygon.drpc.org"
 # Transport-level fallbacks, tried in order when the primary RPC drops or truncates
 # responses (seen 2026-12-06: RemoteDisconnected / IncompleteRead on polygon.drpc.org

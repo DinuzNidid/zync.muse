@@ -1,6 +1,13 @@
-# SAMB / NFSW Polygon Limit Order — hardened v2.7.1
+# SAMB / NFSW Polygon Limit Order — hardened v2.7.2-expanded
 
 🔬 zync + 🦞 · 2026-12-08 · Polygon mainnet lottery limit-order bids, hardened.
+
+## Golden rules (zync, 2026-12-08)
+Sellable verified (holder->pair + holder->fresh sims OK, not paused/blacklisted) ·
+bid price ≤0.5× market (≥50% below, never above) · expanded bids demand 10% of
+total supply at 0.0001 wPOL/bid within exact 1.333 allowance (never unlimited,
+no new approve without zync) · never skip silently (every token reported
+added/skipped with reason; watchdog + daily report on every ongoing process).
 
 ## Safety defaults (changed from v2.7)
 - **Dry-run by default.** Signing requires `--mainnet-approved` (zync's explicit mainnet approval) AND typing `APPROVE` at the batch-sign prompt showing order count, budget, committing amount, maker, contract, chain, and RISK line.
