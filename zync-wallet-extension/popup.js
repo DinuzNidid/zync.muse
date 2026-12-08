@@ -326,7 +326,7 @@ async function refreshMcBalance() {
   const c = MC_CHAINS.find((x) => x.id === sel.value);
   el('mc-chain-name').textContent = c ? (c.mainnet ? 'MAINNET — REAL VALUE · ' : 'Testnet · ') + c.name : '—';
   const fam = c && c.family;
-  const addr = MC_ADDRS && (sel.value === 'bitcoin-testnet' ? MC_ADDRS['bitcoin-testnet'] : MC_ADDRS[fam]);
+  const addr = MC_ADDRS && (MC_ADDRS[sel.value] || MC_ADDRS[fam]);
   el('mc-addr').textContent = addr ? addr.address : '—';
   el('mc-balance').textContent = '…';
   const r = await send({ type: 'mc_balance', chainId: sel.value });

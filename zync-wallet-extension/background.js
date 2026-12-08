@@ -1,4 +1,4 @@
-// Background service worker — zync Wallet v1.0.3.
+// Background service worker — zync Wallet v1.0.4.
 // Testnet-first: the default network is Sepolia (11155111). Mainnet is an
 // explicit opt-in, and every mainnet switch / sign / send shows a prominent
 // "MAINNET — REAL VALUE" warning in the approval window and requires an
@@ -19,8 +19,10 @@
 // Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 importScripts('./vendor/ethers.umd.min.js');
 importScripts('./multichain.js');
+importScripts('./cosmos.js');
+importScripts('./substrate.js');
 
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 const EXPECTED_EVM = '0xE3da2F9545d560873646E6C5CbD9f2cb9a5863D1';
 const KDF_ITER_NEW = 600000;
 const KDF_ITER_LEGACY = 210000;
@@ -53,7 +55,8 @@ const TESTNETS = {
   5003: { name: 'Mantle Sepolia', rpc: 'https://rpc.sepolia.mantle.xyz', symbol: 'MNT', explorer: 'https://sepolia.mantlescan.xyz' },
   43113: { name: 'Avalanche Fuji', rpc: 'https://api.avax-test.network/ext/bc/C/rpc', symbol: 'AVAX', explorer: 'https://testnet.snowtrace.io' },
   10143: { name: 'Monad Testnet', rpc: 'https://testnet-rpc.monad.xyz', symbol: 'MON', explorer: 'https://testnet.monadexplorer.com' },
-  10200: { name: 'Gnosis Chiado', rpc: 'https://rpc.chiadochain.net', symbol: 'xDAI', explorer: 'https://gnosis-chiado.blockscout.com' }
+  10200: { name: 'Gnosis Chiado', rpc: 'https://rpc.chiadochain.net', symbol: 'xDAI', explorer: 'https://gnosis-chiado.blockscout.com' },
+  1439: { name: 'Injective EVM Testnet', rpc: 'https://k8s.testnet.json-rpc.injective.network', symbol: 'INJ', explorer: 'https://testnet.blockscout.injective.network' }
 };
 const MAINNETS = {
   1: { name: 'Ethereum', rpc: 'https://ethereum-rpc.publicnode.com', symbol: 'ETH', explorer: 'https://etherscan.io', isMainnet: true },
@@ -70,7 +73,8 @@ const MAINNETS = {
   5000: { name: 'Mantle', rpc: 'https://rpc.mantle.xyz', symbol: 'MNT', explorer: 'https://mantlescan.xyz', isMainnet: true },
   43114: { name: 'Avalanche', rpc: 'https://api.avax.network/ext/bc/C/rpc', symbol: 'AVAX', explorer: 'https://snowtrace.io', isMainnet: true },
   100: { name: 'Gnosis', rpc: 'https://rpc.gnosischain.com', symbol: 'xDAI', explorer: 'https://gnosisscan.io', isMainnet: true },
-  42220: { name: 'Celo', rpc: 'https://forno.celo.org', symbol: 'CELO', explorer: 'https://celoscan.io', isMainnet: true }
+  42220: { name: 'Celo', rpc: 'https://forno.celo.org', symbol: 'CELO', explorer: 'https://celoscan.io', isMainnet: true },
+  1776: { name: 'Injective EVM', rpc: 'https://sentry.evm-rpc.injective.network', symbol: 'INJ', explorer: 'https://blockscout.injective.network', isMainnet: true }
 };
 // v0.3.5: custom networks (added by the user through a dApp request + approval). They live in chrome.storage.local
 // and are mirrored into CUSTOM at the start of every message. A custom network can never shadow a built-in chain
@@ -364,10 +368,10 @@ if (chrome.windows && chrome.windows.onRemoved) {
 const UNLOCK_WAIT_MS = 120000;
 const UNLOCK_COOLDOWN_MS = 30000;
 const unlockPrompt = { promise: null, windowId: null, closed: false, cooldown: new Map() };
-const UNLOCK_CONNECT_METHODS = new Set(['eth_requestAccounts', 'wallet_requestPermissions', 'solana:connect']);
+const UNLOCK_CONNECT_METHODS = new Set(['eth_requestAccounts', 'wallet_requestPermissions', 'solana:connect', 'keplr:enable', 'keplr:experimentalSuggestChain', 'substrate:enable']);
 const UNLOCK_ACTION_METHODS = new Set(['personal_sign', 'eth_sign', 'eth_signTypedData', 'eth_signTypedData_v3', 'eth_signTypedData_v4',
   'eth_sendTransaction', 'eth_signTransaction', 'eth_sendRawTransaction', 'wallet_switchEthereumChain', 'wallet_addEthereumChain',
-  'solana:signMessage', 'solana:signTransaction', 'solana:signAndSendTransaction']);
+  'solana:signMessage', 'solana:signTransaction', 'solana:signAndSendTransaction', 'keplr:signAmino', 'keplr:signDirect', 'keplr:signArbitrary', 'keplr:sendTx', 'substrate:signRaw', 'substrate:signPayload']);
 function needsUnlockPrompt(origin, method) {
   if (UNLOCK_CONNECT_METHODS.has(method)) return 'connect';
   if (/^mc:[a-z]+:connect$/.test(method)) return 'connect';
@@ -385,6 +389,8 @@ async function ensureUnlockedForRequest(origin, method) {
     let connected = await hasPerm(origin);
     if (!connected && method.startsWith('solana:')) connected = !!(((await mcState())[origin] || {}).solana);
     if (!connected && method.startsWith('mc:')) connected = !!(((await mcState())[origin] || {})[method.split(':')[1]]);
+    if (!connected && method.startsWith('keplr:')) connected = !!(((await LOCAL.get('dwif_keplr_origin')).dwif_keplr_origin || {})[origin]);
+    if (!connected && method.startsWith('substrate:')) connected = !!(((await LOCAL.get('dwif_substrate_origin')).dwif_substrate_origin || {})[origin]);
     if (!connected) return;
   }
   const until = unlockPrompt.cooldown.get(origin) || 0;
@@ -804,14 +810,23 @@ async function handleSolana(origin, method, params) {
 // signAndExecuteTransaction (signing only — nothing is broadcast), Bitcoin signPsbt/pushPsbt,
 // TRON contract calls.
 const MC_KEY = 'dwif_mc_origin';
-const MC_FAMILIES = ['solana', 'sui', 'aptos', 'tron', 'near', 'bitcoin'];
-const MC_DEFAULT = { solana: 'solana-devnet', sui: 'sui-testnet', aptos: 'aptos-testnet', tron: 'tron-nile', near: 'near-testnet', bitcoin: 'bitcoin-testnet' };
+const MC_FAMILIES = ['solana', 'sui', 'aptos', 'tron', 'near', 'bitcoin', 'cosmos', 'injective', 'substrate'];
+const MC_DEFAULT = { solana: 'solana-devnet', sui: 'sui-testnet', aptos: 'aptos-testnet', tron: 'tron-nile', near: 'near-testnet', bitcoin: 'bitcoin-testnet', cosmos: 'cosmos-theta-testnet-001', injective: 'cosmos-in888', substrate: 'substrate-westend' };
+// v1.0.4 unified registry: existing families + Cosmos/Injective (cosmos-<chainId>) + Substrate.
+const ALL_MC = { ...ZyncMC.CHAINS, ...ZyncSubstrate.CHAINS };
+for (const [cid, c] of Object.entries(ZyncCosmos.CHAINS)) ALL_MC['cosmos-' + cid] = { ...c, cosmosChainId: cid };
+function cosmosChainOf(chain) { return ZyncCosmos.chainInfo(chain.cosmosChainId || chain.chainId); }
 function mcResolve(family, name) {
-  let n = String(name || '').toLowerCase().replace(/^[a-z]+:/, '');
+  let n = String(name || '').trim().replace(/^[a-z]+:/, '');
+  if (family === 'cosmos' || family === 'injective') {
+    const info = ZyncCosmos.chainInfo(n) || ZyncCosmos.chainInfo(n.toLowerCase());
+    return info && info.family === family ? 'cosmos-' + info.chainId : null;
+  }
+  n = n.toLowerCase();
   if (n === 'livenet' || n === 'mainnet-beta') n = 'mainnet';
   if (family === 'tron' && n === 'testnet') n = 'nile';
   const id = family + '-' + n;
-  const c = ZyncMC.CHAINS[id];
+  const c = ALL_MC[id];
   return c && c.family === family ? id : null;
 }
 async function mcState() { const o = await LOCAL.get(MC_KEY); return o[MC_KEY] || {}; }
@@ -824,9 +839,15 @@ async function mcPut(origin, fam, rec) {
 async function mcAcct(fam, chain) {
   const payload = await loadPayload();
   const { dwif_account_index } = await LOCAL.get('dwif_account_index');
-  const acct = await ZyncMC.deriveFamily(payload, fam, dwif_account_index || 0, ethers, chain.mainnet);
-  return { acct, payload, index: dwif_account_index || 0 };
+  const index = dwif_account_index || 0;
+  let acct;
+  if (fam === 'cosmos' || fam === 'injective') acct = ZyncCosmos.derive(payload, cosmosChainOf(chain), index, ethers);
+  else if (fam === 'substrate') acct = await ZyncSubstrate.derive(payload, index, ethers, chain.ss58);
+  else acct = await ZyncMC.deriveFamily(payload, fam, index, ethers, chain.mainnet);
+  return { acct, payload, index };
 }
+const hexOf = (u) => [...u].map((x) => x.toString(16).padStart(2, '0')).join('');
+const unb64u8 = (s) => Uint8Array.from(atob(String(s)), (c) => c.charCodeAt(0));
 const b64u8 = (u) => btoa(String.fromCharCode(...u));
 async function handleFamily(origin, method, params) {
   const m = /^mc:([a-z]+):([A-Za-z]+)$/.exec(method);
@@ -838,7 +859,7 @@ async function handleFamily(origin, method, params) {
   await idleCheck();
   const rec = ((await mcState())[origin] || {})[fam] || null;
   const curId = (rec && rec.chainId) || MC_DEFAULT[fam];
-  const cur = ZyncMC.CHAINS[curId];
+  const cur = ALL_MC[curId];
   const info = (c, id) => ({ chainId: id, network: id.slice(fam.length + 1), name: c.name, mainnet: c.mainnet });
   if (op === 'network') return info(cur, curId);
   if (op === 'accounts') {
@@ -851,7 +872,7 @@ async function handleFamily(origin, method, params) {
   if (op === 'connect') {
     const wanted = p.network ? mcResolve(fam, p.network) : null;
     if (p.network && !wanted) throw E.invalid('Unknown ' + fam + ' network: ' + String(p.network).slice(0, 40));
-    const id = wanted || curId, chain = ZyncMC.CHAINS[id];
+    const id = wanted || curId, chain = ALL_MC[id];
     const { acct } = await mcAcct(fam, chain);
     if (!rec || id !== curId) {
       const approved = await requestApproval({ kind: 'connect', mc: true, origin, method, chainId: id, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address,
@@ -867,7 +888,7 @@ async function handleFamily(origin, method, params) {
   if (op === 'switchNetwork') {
     const id = mcResolve(fam, p.network);
     if (!id) throw E.invalid('Unknown ' + fam + ' network: ' + String(p.network || '').slice(0, 40));
-    const chain = ZyncMC.CHAINS[id];
+    const chain = ALL_MC[id];
     const { acct } = await mcAcct(fam, chain);
     if (id === curId) return { address: acct.address, publicKey: b64u8(acct.pub || acct.pubCompressed), ...info(chain, id) };
     const approved = await requestApproval({ kind: 'switch_chain', mc: true, origin, method, chainId: id, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address,
@@ -903,6 +924,22 @@ async function handleFamily(origin, method, params) {
       const r413 = await ZyncMC.signNep413(curId, payload, index, { message: text, recipient: String(p.recipient), nonce: p.nonce === undefined ? undefined : p.nonce, callbackUrl: p.callbackUrl }, ethers);
       return { address: r413.address, signature: r413.signature, publicKey: r413.publicKey, nonce: r413.nonce, message: text, recipient: r413.recipient, callbackUrl: r413.callbackUrl, chainId: curId, nep413: true };
     }
+    if (fam === 'cosmos' || fam === 'injective') {
+      const approvedC = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'Sign an ADR-036 message on ' + cur.name + ' as ' + acct.address + ':\n' + text.slice(0, 2000) });
+      await logBridge(origin, method, approvedC ? 'approved' : 'rejected');
+      if (!approvedC) throw E.rejected('User rejected the signature request.');
+      await touch();
+      const sig = await ZyncCosmos.signArbitrary(cosmosChainOf(cur), acct, acct.address, new TextEncoder().encode(text), ethers);
+      return { address: acct.address, signature: sig.signature, pub_key: sig.pub_key, message: text, chainId: curId };
+    }
+    if (fam === 'substrate') {
+      const approvedS = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'Sign a Substrate (sr25519) message on ' + cur.name + ' as ' + acct.address + ' (wrapped in <Bytes>…</Bytes> per polkadot.js):\n' + text.slice(0, 2000) });
+      await logBridge(origin, method, approvedS ? 'approved' : 'rejected');
+      if (!approvedS) throw E.rejected('User rejected the signature request.');
+      await touch();
+      const sig = await ZyncSubstrate.signRaw(acct._kp, new TextEncoder().encode(text));
+      return { address: acct.address, signature: '0x' + hexOf(sig), message: text, chainId: curId };
+    }
     const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: 'Sign this ' + fam + ' message on ' + cur.name + ':\n' + toSign.slice(0, 2000) });
     await logBridge(origin, method, approved ? 'approved' : 'rejected');
     if (!approved) throw E.rejected('User rejected the signature request.');
@@ -912,6 +949,8 @@ async function handleFamily(origin, method, params) {
   }
   if (op === 'balance') { // read-only, grant-gated, no approval window (v1.0.2; used by OKX-shaped getBalance)
     const { acct } = await mcAcct(fam, cur);
+    if (fam === 'cosmos' || fam === 'injective') return ZyncCosmos.balance(cosmosChainOf(cur), acct.address);
+    if (fam === 'substrate') return ZyncSubstrate.balance(cur.network, acct.pub);
     return ZyncMC.balance(curId, acct.address);
   }
   if (op === 'signTransaction') { // v1.0.2: Sui + Aptos transaction signing (signing only, never broadcast)
@@ -953,17 +992,256 @@ async function handleFamily(origin, method, params) {
   }
   if (op === 'sendNative') {
     if (!cur.send) throw E.unsupported(cur.name + ' send is not implemented yet.');
-    const to = await ZyncMC.validateRecipient(curId, p.to);
     const amount = String(p.amount === undefined ? '' : p.amount);
     const units = ZyncMC.parseUnits(amount, cur.decimals);
+    const to = (fam === 'cosmos' || fam === 'injective') ? ZyncCosmos.validateRecipient(cosmosChainOf(cur), p.to) : await ZyncMC.validateRecipient(curId, p.to);
     const { acct, payload, index } = await mcAcct(fam, cur);
     const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address,
       detail: (cur.mainnet ? 'MAINNET — REAL VALUE. This spends real funds.\n' : 'Testnet/devnet transfer.\n') + 'Chain: ' + cur.name + '\nFrom: ' + acct.address + '\nTo: ' + to + '\nAmount: ' + amount + ' ' + cur.symbol + ' (' + units.toString() + ' base units)' });
     await logBridge(origin, method, approved ? 'approved' : 'rejected');
     if (!approved) throw E.rejected('User rejected the transfer.');
     await touch();
-    const res = await ZyncMC.send(curId, payload, index, to, amount, ethers);
+    const res = (fam === 'cosmos' || fam === 'injective')
+      ? await ZyncCosmos.sendNative(cosmosChainOf(cur), acct, to, units, ethers)
+      : await ZyncMC.send(curId, payload, index, to, amount, ethers);
     return { ...res, chainId: curId };
+  }
+  throw E.unsupported('Unsupported method: ' + method);
+}
+
+// ---- v1.0.4: Keplr-compatible Cosmos/Injective + polkadot.js Substrate -------
+// Grants are per-origin (Keplr: per chainId; Substrate: per network). Every
+// connect / suggest-chain / sign / broadcast opens its own approval window;
+// mainnet approvals carry the REAL VALUE warning. Signer/address mismatch is
+// refused before approval. Nothing signs or broadcasts silently.
+const KEPLR_KEY = 'dwif_keplr_origin', COSMOS_CUSTOM_KEY = 'dwif_cosmos_custom', SUBSTRATE_KEY = 'dwif_substrate_origin';
+async function keplrState() { const o = await LOCAL.get(KEPLR_KEY); return o[KEPLR_KEY] || {}; }
+async function cosmosCustom() { const o = await LOCAL.get(COSMOS_CUSTOM_KEY); return o[COSMOS_CUSTOM_KEY] || {}; }
+async function substrateState() { const o = await LOCAL.get(SUBSTRATE_KEY); return o[SUBSTRATE_KEY] || {}; }
+async function cosmosAcct(chain) {
+  const payload = await loadPayload();
+  const { dwif_account_index } = await LOCAL.get('dwif_account_index');
+  return { acct: ZyncCosmos.derive(payload, chain, dwif_account_index || 0, ethers), payload, index: dwif_account_index || 0 };
+}
+async function requireKeplrGrant(origin, chainId) {
+  const rec = (await keplrState())[origin];
+  if (!rec || !(rec.chains || []).includes(chainId)) throw E.unauthorized('Not connected to ' + chainId + '. Call enable() first.');
+}
+async function handleKeplr(origin, method, params) {
+  if (!origin || origin === 'unknown') throw E.unauthorized();
+  await idleCheck();
+  const custom = await cosmosCustom();
+  const resolve = (cid) => ZyncCosmos.chainInfo(String(cid || ''), custom);
+  if (method === 'keplr:getChainInfosWithoutEndpoints') {
+    const all = Object.keys(ZyncCosmos.CHAINS).concat(Object.keys(custom));
+    return all.map((cid) => { const info = ZyncCosmos.keplrChainInfo(resolve(cid)); delete info.rpc; delete info.rest; return info; });
+  }
+  if (method === 'keplr:enable') {
+    const ids = (Array.isArray(params[0]) ? params[0] : [params[0]]).map(String);
+    if (!ids.length || ids.length > 20) throw E.invalid('enable(chainIds) needs 1-20 chain ids.');
+    const chains = ids.map((id) => { const c = resolve(id); if (!c) throw E.invalid('Unknown Cosmos chain: ' + id.slice(0, 64) + '. Suggest it with experimentalSuggestChain first.'); return c; });
+    const st = await keplrState(); const rec = st[origin] || { chains: [] };
+    const fresh = chains.filter((c) => !rec.chains.includes(c.chainId));
+    if (fresh.length) {
+      const { acct } = await cosmosAcct(fresh[0]);
+      const detail = 'This site wants to connect your Cosmos/Injective account:\n' + fresh.map((c) => '• ' + c.name + ' (' + c.chainId + ')' + (c.mainnet ? ' — MAINNET, REAL VALUE' : ' — testnet')).join('\n') + '\nAddress (first chain): ' + acct.address + '\nIt stays connected until you revoke it in the popup. Every signature still asks first.';
+      const approved = await requestApproval({ kind: 'connect', mc: true, origin, method, chainId: fresh[0].chainId, chainName: fresh.map((c) => c.name).join(', '), isMainnet: fresh.some((c) => c.mainnet), address: acct.address, detail });
+      await logBridge(origin, method, approved ? 'approved' : 'rejected');
+      if (!approved) throw E.rejected('User rejected the Keplr connection.');
+      await touch();
+      rec.chains = [...new Set(rec.chains.concat(chains.map((c) => c.chainId)))];
+      st[origin] = rec; await LOCAL.set({ [KEPLR_KEY]: st });
+    } else await requireWallet();
+    return {};
+  }
+  if (method === 'keplr:disable') {
+    const st = await keplrState(); const rec = st[origin];
+    if (rec) {
+      const ids = params[0] ? (Array.isArray(params[0]) ? params[0] : [params[0]]).map(String) : null;
+      rec.chains = ids ? rec.chains.filter((c) => !ids.includes(c)) : [];
+      if (rec.chains.length) st[origin] = rec; else delete st[origin];
+      await LOCAL.set({ [KEPLR_KEY]: st });
+    }
+    return {};
+  }
+  if (method === 'keplr:experimentalSuggestChain') {
+    const info = params[0];
+    let parsed;
+    try { parsed = ZyncCosmos.parseSuggestChain(info); } catch (e) { throw E.invalid(e.message); }
+    const chainId = String(info.chainId);
+    if (ZyncCosmos.CHAINS[chainId]) return {}; // built-in: nothing to suggest, never overwritten
+    if (custom[chainId]) return {};
+    const detail = 'This site wants to add a Cosmos chain:\nChain: ' + parsed.name + ' (' + chainId + ')' + (parsed.mainnet ? ' — treated as MAINNET, REAL VALUE' : ' — testnet pattern') + '\nREST: ' + parsed.rest + '\nRPC: ' + (parsed.rpc || '(none)') + '\nBech32 prefix: ' + parsed.bech32 + ' · coin type ' + parsed.coinType + ' · denom ' + parsed.denom + ' (' + parsed.decimals + ' decimals)' + (parsed.ethKey ? '\nEth-style key derivation (Injective-type).' : '') + '\nOnly approve if you trust this site and these endpoints.';
+    const approved = await requestApproval({ kind: 'add_chain', mc: true, origin, method, chainId, chainName: parsed.name, isMainnet: parsed.mainnet, detail });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the suggested chain.');
+    await touch();
+    custom[chainId] = { ...parsed, origin };
+    await LOCAL.set({ [COSMOS_CUSTOM_KEY]: custom });
+    return {};
+  }
+  // All remaining Keplr methods need a grant for the chain.
+  const chain = resolve(params[0]);
+  if (!chain) throw E.invalid('Unknown Cosmos chain: ' + String(params[0] || '').slice(0, 64));
+  await requireKeplrGrant(origin, chain.chainId);
+  const { acct } = await cosmosAcct(chain);
+  if (method === 'keplr:getKey') {
+    return { name: 'zync Wallet', algo: acct.algo, pubKey: b64u8(acct.pubCompressed), address: b64u8(acct.addressBytes), bech32Address: acct.address, isNanoLedger: false, isKeystone: false };
+  }
+  const signer = String(params[1] || '');
+  if (signer && signer !== acct.address) throw E.unauthorized('Signer (' + signer.slice(0, 64) + ') does not match your account (' + acct.address + '). Refusing.');
+  if (method === 'keplr:signAmino') {
+    const signDoc = params[2];
+    if (!signDoc || typeof signDoc !== 'object') throw E.invalid('signAmino needs a signDoc.');
+    if (signDoc.chain_id && signDoc.chain_id !== chain.chainId) throw E.invalid('signDoc chain_id (' + signDoc.chain_id + ') does not match ' + chain.chainId + '.');
+    const msgs = Array.isArray(signDoc.msgs) ? signDoc.msgs : [];
+    const detail = (chain.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'Sign an amino transaction on ' + chain.name + ' (' + chain.chainId + ') as ' + acct.address + '.\nMessages: ' + msgs.map((m) => m.type || '?').join(', ') + '\nFee: ' + JSON.stringify(signDoc.fee || {}) + '\nMemo: ' + String(signDoc.memo || '').slice(0, 200) + '\nAccount/sequence: ' + (signDoc.account_number || '?') + '/' + (signDoc.sequence || '?') + '\nWARNING: message contents beyond type/fee are not decoded — only approve if you recognise this transaction in the site UI.';
+    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: chain.chainId, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address, detail });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the signature request.');
+    await touch();
+    return ZyncCosmos.signAmino(chain, acct, signDoc, ethers);
+  }
+  if (method === 'keplr:signDirect') {
+    const doc = params[2] || {};
+    const bodyBytes = typeof doc.bodyBytes === 'string' ? unb64u8(doc.bodyBytes) : new Uint8Array(doc.bodyBytes || []);
+    const authInfoBytes = typeof doc.authInfoBytes === 'string' ? unb64u8(doc.authInfoBytes) : new Uint8Array(doc.authInfoBytes || []);
+    if (!bodyBytes.length || bodyBytes.length > 262144 || authInfoBytes.length > 262144) throw E.invalid('signDirect body/authInfo bytes must be 1-262144 bytes.');
+    const detail = (chain.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'WARNING: blind protobuf signing. Sign a direct transaction on ' + chain.name + ' (' + chain.chainId + ') as ' + acct.address + '.\nBody: ' + bodyBytes.length + ' bytes, SHA-256 ' + ethers.sha256(bodyBytes) + '\nAuthInfo: ' + authInfoBytes.length + ' bytes, SHA-256 ' + ethers.sha256(authInfoBytes) + '\nAccount number: ' + String(doc.accountNumber || '0') + '\nOnly approve if you recognise this transaction in the site UI.';
+    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: chain.chainId, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address, detail });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the signature request.');
+    await touch();
+    const r = await ZyncCosmos.signDirect(chain, acct, { bodyBytes, authInfoBytes, chainId: chain.chainId, accountNumber: doc.accountNumber || '0' }, ethers);
+    return { signed: { bodyBytes: b64u8(bodyBytes), authInfoBytes: b64u8(authInfoBytes), chainId: chain.chainId, accountNumber: String(doc.accountNumber || '0') }, signature: r.signature };
+  }
+  if (method === 'keplr:signArbitrary' || method === 'keplr:verifyArbitrary') {
+    const data = typeof params[2] === 'string' ? unb64u8(params[2]) : new Uint8Array(params[2] || []);
+    if (!data.length || data.length > 65536) throw E.invalid('Data must be 1-65536 bytes.');
+    if (method === 'keplr:verifyArbitrary') {
+      const sigObj = params[3] || {};
+      const sig = unb64u8(sigObj.signature || '');
+      if (sig.length !== 64) return false;
+      const doc = { chain_id: '', account_number: '0', sequence: '0', fee: { gas: '0', amount: [] }, msgs: [{ type: 'sign/MsgSignData', value: { signer: acct.address, data: b64u8(data) } }], memo: '' };
+      const bytes = ZyncCosmos._test.aminoBytes(doc);
+      const digest = chain.ethKey ? ethers.keccak256(bytes) : ethers.sha256(bytes);
+      for (const v of [27, 28]) {
+        try {
+          const pub = ethers.SigningKey.recoverPublicKey(digest, { r: '0x' + hexOf(sig.slice(0, 32)), s: '0x' + hexOf(sig.slice(32)), v });
+          if (ethers.SigningKey.computePublicKey(pub, true).toLowerCase() === ('0x' + hexOf(acct.pubCompressed)).toLowerCase()) return true;
+        } catch (e) {}
+      }
+      return false;
+    }
+    let text = null;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(data); } catch (e) {}
+    const detail = (chain.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'Sign an ADR-036 message on ' + chain.name + ' as ' + acct.address + ':\n' + (text !== null ? text.slice(0, 2000) : 'WARNING: binary data (' + data.length + ' bytes), SHA-256 ' + ethers.sha256(data));
+    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: chain.chainId, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address, detail });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the signature request.');
+    await touch();
+    return ZyncCosmos.signArbitrary(chain, acct, acct.address, data, ethers);
+  }
+  if (method === 'keplr:sendTx') {
+    const tx = typeof params[1] === 'string' ? unb64u8(params[1]) : new Uint8Array(params[1] || []);
+    if (!tx.length || tx.length > 1048576) throw E.invalid('Tx bytes must be 1-1048576 bytes.');
+    const mode = String(params[2] || 'sync');
+    const detail = (chain.mainnet ? 'MAINNET — REAL VALUE. This broadcasts a real transaction. ' : 'Broadcast a testnet transaction. ') + 'Chain: ' + chain.name + ' (' + chain.chainId + ')\nTx: ' + tx.length + ' bytes, SHA-256 ' + ethers.sha256(tx) + '\nMode: ' + mode + '\nOnly approve if you recognise this transaction in the site UI.';
+    const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: chain.chainId, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address, detail });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the broadcast.');
+    await touch();
+    const modes = { sync: 'BROADCAST_MODE_SYNC', async: 'BROADCAST_MODE_ASYNC', block: 'BROADCAST_MODE_BLOCK' };
+    const r = await ZyncCosmos.broadcast(chain, tx, modes[mode] || 'BROADCAST_MODE_SYNC');
+    return { txhash: r.hash, hash: r.hash, code: r.code, rawLog: r.rawLog, explorerTx: r.explorerTx };
+  }
+  throw E.unsupported('Unsupported method: ' + method);
+}
+async function substrateAcct(networkId) {
+  const net = ZyncSubstrate.NETWORKS[networkId];
+  if (!net) throw E.invalid('Unknown Substrate network: ' + String(networkId || '').slice(0, 40));
+  const payload = await loadPayload();
+  const { dwif_account_index } = await LOCAL.get('dwif_account_index');
+  const acct = await ZyncSubstrate.derive(payload, dwif_account_index || 0, ethers, net.ss58);
+  return { acct, net, payload, index: dwif_account_index || 0 };
+}
+const SUBSTRATE_GENESIS = {
+  polkadot: '0x91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3',
+  kusama: '0xb0a8d493285c2df73290dfb7e61f870f17b41801197a149ca93654499ea3dafe'
+};
+async function handleSubstrate(origin, method, params) {
+  if (!origin || origin === 'unknown') throw E.unauthorized();
+  await idleCheck();
+  const p = (Array.isArray(params) ? params[0] : params) || {};
+  const st = await substrateState(); const rec = st[origin] || null;
+  if (method === 'substrate:enable') {
+    const networkId = String(p.network || (rec && rec.network) || 'westend');
+    const { acct, net } = await substrateAcct(networkId);
+    if (!rec || rec.network !== networkId) {
+      const detail = 'This site wants to connect your Substrate (sr25519) account on ' + net.name + (net.mainnet ? ' — MAINNET, REAL VALUE.' : ' (testnet).') + '\nAddress: ' + acct.address + '\nSS58 format: ' + net.ss58 + '\nIt stays connected until you revoke it in the popup. Every signature still asks first.';
+      const approved = await requestApproval({ kind: 'connect', mc: true, origin, method, chainId: 'substrate-' + networkId, chainName: net.name, isMainnet: net.mainnet, address: acct.address, detail });
+      await logBridge(origin, method, approved ? 'approved' : 'rejected');
+      if (!approved) throw E.rejected('User rejected the Substrate connection.');
+      await touch();
+      st[origin] = { granted: (rec && rec.granted) || new Date().toISOString(), network: networkId };
+      await LOCAL.set({ [SUBSTRATE_KEY]: st });
+    }
+    return { accounts: [{ address: acct.address, genesisHash: SUBSTRATE_GENESIS[networkId] || null, name: 'zync Wallet', type: 'sr25519' }], network: networkId, mainnet: net.mainnet };
+  }
+  if (!rec) throw E.unauthorized('Not connected. Call enable() first.');
+  const networkId = String(p.network || rec.network || 'westend');
+  const { acct, net } = await substrateAcct(networkId);
+  if (method === 'substrate:accounts') {
+    return [{ address: acct.address, genesisHash: SUBSTRATE_GENESIS[networkId] || null, name: 'zync Wallet', type: 'sr25519' }];
+  }
+  if (method === 'substrate:disconnect') { delete st[origin]; await LOCAL.set({ [SUBSTRATE_KEY]: st }); return {}; }
+  if (method === 'substrate:balance') return ZyncSubstrate.balance(networkId, acct.pub);
+  const checkAddress = (addr) => {
+    if (!addr) return;
+    let pub;
+    try { pub = ZyncSubstrate.ss58Decode(String(addr)).pub; } catch (e) { throw E.invalid('Invalid SS58 address.'); }
+    if (hexOf(pub) !== hexOf(acct.pub)) throw E.unauthorized('Address does not match your account. Refusing to sign.');
+  };
+  if (method === 'substrate:signRaw') {
+    checkAddress(p.address);
+    const data = typeof p.data === 'string' && p.data.startsWith('0x') ? ethers.getBytes(p.data) : new TextEncoder().encode(String(p.data || ''));
+    if (!data.length || data.length > 65536) throw E.invalid('Data must be 1-65536 bytes.');
+    let text = null;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(data); } catch (e) {}
+    const detail = (net.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'Sign a Substrate (sr25519) message on ' + net.name + ' as ' + acct.address + ' (text is wrapped in <Bytes>…</Bytes> per polkadot.js):\n' + (text !== null ? text.slice(0, 2000) : 'WARNING: binary data (' + data.length + ' bytes), SHA-256 ' + ethers.sha256(data));
+    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: 'substrate-' + networkId, chainName: net.name, isMainnet: net.mainnet, address: acct.address, detail });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the signature request.');
+    await touch();
+    const sig = await ZyncSubstrate.signRaw(acct._kp, data);
+    return { id: p.id || 0, signature: '0x' + hexOf(sig) };
+  }
+  if (method === 'substrate:signPayload') {
+    const payload = p.payload || {};
+    checkAddress(payload.address);
+    const compact = (v) => { const x = BigInt(v || 0); if (x < 64n) return new Uint8Array([Number(x << 2n)]); if (x < 16384n) { const n = Number((x << 2n) | 1n); return new Uint8Array([n & 255, n >> 8]); } if (x < 1073741824n) { const n = Number((x << 2n) | 2n); return new Uint8Array([n & 255, (n >> 8) & 255, (n >> 16) & 255, n >> 24]); } const b = []; let y = x; while (y) { b.push(Number(y & 255n)); y >>= 8n; } return new Uint8Array([((b.length - 4) << 2) | 3, ...b]); };
+    const u32 = (v) => { const n = Number(v || 0); return new Uint8Array([n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255]); };
+    const hexBytes = (h) => h && typeof h === 'string' && h.startsWith('0x') ? ethers.getBytes(h) : new Uint8Array(0);
+    const parts = [hexBytes(payload.method), hexBytes(payload.era), compact(payload.nonce), compact(payload.tip), u32(payload.specVersion), u32(payload.transactionVersion), hexBytes(payload.genesisHash), hexBytes(payload.blockHash)];
+    const exts = Array.isArray(payload.signedExtensions) ? payload.signedExtensions : [];
+    if (exts.includes('CheckMetadataHash')) {
+      parts.push(new Uint8Array([payload.mode ? 1 : 0]));
+      if (payload.metadataHash) parts.push(new Uint8Array([1]), hexBytes(payload.metadataHash));
+      else parts.push(new Uint8Array([0]));
+    }
+    if (exts.includes('ChargeAssetTxPayment') || exts.includes('ChargeAssetId')) {
+      if (payload.assetId) parts.push(new Uint8Array([1]), compact(payload.assetId));
+      else parts.push(new Uint8Array([0]));
+    }
+    const bytes = parts.reduce((acc, x) => { const o = new Uint8Array(acc.length + x.length); o.set(acc); o.set(x, acc.length); return o; }, new Uint8Array(0));
+    if (bytes.length < 10 || bytes.length > 1048576) throw E.invalid('Extrinsic payload size out of range.');
+    const detail = (net.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'WARNING: blind extrinsic signing (call contents are not decoded). Sign a Substrate extrinsic on ' + net.name + ' as ' + acct.address + '.\nMethod/call: ' + String(payload.method || '').slice(0, 130) + '…\nEra: ' + String(payload.era || '') + ' · nonce ' + String(payload.nonce || '0') + ' · tip ' + String(payload.tip || '0') + '\nSpec/tx version: ' + String(payload.specVersion || '?') + '/' + String(payload.transactionVersion || '?') + '\nGenesis: ' + String(payload.genesisHash || '') + '\nBlock: ' + String(payload.blockHash || '') + ' (#' + String(payload.blockNumber || '?') + ')\nSigned extensions: ' + exts.join(', ') + '\nPayload: ' + bytes.length + ' bytes' + (bytes.length > 256 ? ' (blake2b-256 hashed before signing, per Substrate rule)' : '') + ', SHA-256 ' + ethers.sha256(bytes) + '\nOnly approve if you recognise this transaction in the site UI.';
+    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: 'substrate-' + networkId, chainName: net.name, isMainnet: net.mainnet, address: acct.address, detail });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the signature request.');
+    await touch();
+    const sig = ZyncSubstrate.signPayloadBytes(acct._kp, bytes);
+    return { id: payload.id || p.id || 0, signature: '0x01' + hexOf(sig) }; // 0x01 = sr25519 MultiSignature variant
   }
   throw E.unsupported('Unsupported method: ' + method);
 }
@@ -980,6 +1258,8 @@ async function handleProviderRequest(origin, method, params) {
   await ensureUnlockedForRequest(origin, method); // v1.0.1 unlock-on-demand
   if (method.startsWith('solana:')) return handleSolana(origin, method, params);
   if (method.startsWith('mc:')) return handleFamily(origin, method, params);
+  if (method.startsWith('keplr:')) return handleKeplr(origin, method, params);
+  if (method.startsWith('substrate:')) return handleSubstrate(origin, method, params);
   const chainId = await currentChainId();
 
   if (RPC_PASSTHROUGH.has(method)) return providerFor(chainId).send(method, params);
@@ -1176,7 +1456,7 @@ async function handleInternal(msg, sender) {
       await clearUnlocked();
       // v0.3.6: also clear custom networks, the selected chain and the compat mode — a forgotten
       // wallet used to leave its custom RPCs configured.
-      await LOCAL.remove(['dwif_encrypted_seed', 'dwif_address', 'dwif_bridge_log', 'dwif_permissions', 'dwif_unlock_fail', 'dwif_account_index', 'dwif_has_passphrase', CUSTOM_KEY, 'dwif_chain_id', 'dwif_compat_mode', COMPAT_SITES_KEY, NATIVE_SITES_KEY, ORIGIN_PREFS_KEY, 'dwif_mc_origin']);
+      await LOCAL.remove(['dwif_encrypted_seed', 'dwif_address', 'dwif_bridge_log', 'dwif_permissions', 'dwif_unlock_fail', 'dwif_account_index', 'dwif_has_passphrase', CUSTOM_KEY, 'dwif_chain_id', 'dwif_compat_mode', COMPAT_SITES_KEY, NATIVE_SITES_KEY, ORIGIN_PREFS_KEY, 'dwif_mc_origin', 'dwif_keplr_origin', 'dwif_cosmos_custom', 'dwif_substrate_origin']);
       CUSTOM = {};
       return {};
     case 'set_chain': {
@@ -1238,28 +1518,41 @@ async function handleInternal(msg, sender) {
       return { enabled: !!msg.enabled };
     }
     case 'mc_chains': {
-      return { chains: Object.keys(ZyncMC.CHAINS).map((id) => ({ id, ...ZyncMC.CHAINS[id], rpc: undefined, api: undefined })) };
+      return { chains: Object.keys(ALL_MC).map((id) => ({ id, ...ALL_MC[id], rpc: undefined, api: undefined, rest: undefined })) };
     }
     case 'mc_addresses': {
       const payload = await loadPayload();
       const { dwif_account_index } = await LOCAL.get('dwif_account_index');
-      return { accountIndex: dwif_account_index || 0, addresses: await ZyncMC.deriveAll(payload, dwif_account_index || 0, ethers) };
+      const index = dwif_account_index || 0;
+      const addresses = await ZyncMC.deriveAll(payload, index, ethers);
+      for (const [id, chain] of Object.entries(ALL_MC)) {
+        if (chain.family === 'cosmos' || chain.family === 'injective') {
+          const a = ZyncCosmos.derive(payload, cosmosChainOf(chain), index, ethers);
+          addresses[id] = { address: a.address, path: a.path, family: chain.family };
+          if (!addresses[chain.family]) addresses[chain.family] = addresses[id];
+        } else if (chain.family === 'substrate') {
+          const a = await ZyncSubstrate.derive(payload, index, ethers, chain.ss58);
+          addresses[id] = { address: a.address, path: a.path, family: 'substrate' };
+          if (id === 'substrate-generic') addresses.substrate = addresses[id];
+        }
+      }
+      return { accountIndex: index, addresses };
     }
     case 'mc_balance': {
-      const chain = ZyncMC.CHAINS[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
+      const chain = ALL_MC[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
       const payload = await loadPayload();
       const { dwif_account_index } = await LOCAL.get('dwif_account_index');
-      const acct = await ZyncMC.deriveFamily(payload, chain.family, dwif_account_index || 0, ethers, chain.mainnet);
+      const { acct } = await mcAcct(chain.family, chain);
+      if (chain.family === 'cosmos' || chain.family === 'injective') return ZyncCosmos.balance(cosmosChainOf(chain), acct.address);
+      if (chain.family === 'substrate') return ZyncSubstrate.balance(chain.network, acct.pub);
       return ZyncMC.balance(msg.chainId, acct.address);
     }
     case 'mc_send': {
-      const chain = ZyncMC.CHAINS[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
+      const chain = ALL_MC[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
       if (!chain.send) throw E.unsupported(chain.name + ' send is not implemented yet (address/balance/sign only).');
-      const to = await ZyncMC.validateRecipient(msg.chainId, msg.to);
       const units = ZyncMC.parseUnits(msg.amount, chain.decimals);
-      const payload = await loadPayload();
-      const { dwif_account_index } = await LOCAL.get('dwif_account_index');
-      const acct = await ZyncMC.deriveFamily(payload, chain.family, dwif_account_index || 0, ethers, chain.mainnet);
+      const to = (chain.family === 'cosmos' || chain.family === 'injective') ? ZyncCosmos.validateRecipient(cosmosChainOf(chain), msg.to) : await ZyncMC.validateRecipient(msg.chainId, msg.to);
+      const { acct, payload, index: dwif_account_index } = await mcAcct(chain.family, chain);
       const approved = await requestApproval({
         kind: 'mc_send', mc: true, origin: 'popup', method: 'mc_send', chainId: msg.chainId, chainName: chain.name,
         isMainnet: chain.mainnet, address: acct.address,
@@ -1269,16 +1562,16 @@ async function handleInternal(msg, sender) {
       await logBridge('popup', 'mc_send:' + msg.chainId, approved ? 'approved' : 'rejected');
       if (!approved) throw E.rejected('User rejected the transfer.');
       await touch();
-      const res = await ZyncMC.send(msg.chainId, payload, dwif_account_index || 0, to, msg.amount, ethers);
+      const res = (chain.family === 'cosmos' || chain.family === 'injective')
+        ? await ZyncCosmos.sendNative(cosmosChainOf(chain), acct, to, units, ethers)
+        : await ZyncMC.send(msg.chainId, payload, dwif_account_index, to, msg.amount, ethers);
       return { ...res, chainId: msg.chainId };
     }
     case 'mc_sign_message': {
-      const chain = ZyncMC.CHAINS[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
+      const chain = ALL_MC[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
       if (!chain.sign) throw E.unsupported(chain.name + ' message signing is not implemented.');
       if (typeof msg.message !== 'string' || !msg.message || msg.message.length > 4000) throw E.invalid('Message must be 1-4000 characters.');
-      const payload = await loadPayload();
-      const { dwif_account_index } = await LOCAL.get('dwif_account_index');
-      const acct = await ZyncMC.deriveFamily(payload, chain.family, dwif_account_index || 0, ethers, chain.mainnet);
+      const { acct, payload, index: dwif_account_index } = await mcAcct(chain.family, chain);
       const approved = await requestApproval({
         kind: 'mc_sign', mc: true, origin: 'popup', method: 'mc_sign_message', chainId: msg.chainId, chainName: chain.name,
         isMainnet: chain.mainnet, address: acct.address,
@@ -1286,7 +1579,15 @@ async function handleInternal(msg, sender) {
       });
       if (!approved) throw E.rejected('User rejected the signature request.');
       await touch();
-      return ZyncMC.signMessage(msg.chainId, payload, dwif_account_index || 0, msg.message, ethers);
+      if (chain.family === 'cosmos' || chain.family === 'injective') {
+        const sig = await ZyncCosmos.signArbitrary(cosmosChainOf(chain), acct, acct.address, new TextEncoder().encode(msg.message), ethers);
+        return { address: acct.address, signature: sig.signature, pub_key: sig.pub_key, chainId: msg.chainId };
+      }
+      if (chain.family === 'substrate') {
+        const sig = await ZyncSubstrate.signRaw(acct._kp, new TextEncoder().encode(msg.message));
+        return { address: acct.address, signature: '0x' + hexOf(sig), chainId: msg.chainId };
+      }
+      return ZyncMC.signMessage(msg.chainId, payload, dwif_account_index, msg.message, ethers);
     }
     case 'get_compat': return { mode: await getCompat(), sites: await getCompatSites(), nativeSites: await getNativeSites() };
     case 'add_compat_site': {

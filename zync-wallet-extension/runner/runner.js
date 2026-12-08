@@ -13,7 +13,7 @@ function tick(name, ok) {
   li.textContent = (ok ? '✓ ' : '✗ ') + li.textContent.replace(/^[✓✗] /, '');
 }
 function show(text) { out.textContent = text; }
-const TESTNETS = [11155111, 84532, 421614, 11155420, 80002, 97, 5042002, 46630, 560048, 59141, 534351, 300, 5003, 43113, 10143, 10200];
+const TESTNETS = [11155111, 84532, 421614, 11155420, 80002, 97, 5042002, 46630, 560048, 59141, 534351, 300, 5003, 43113, 10143, 10200, 1439];
 let connectedAddress = null;
 let lastSignature = null;
 let lastMessage = null;
@@ -34,7 +34,7 @@ document.getElementById('connect-btn').addEventListener('click', async () => {
     connectedAddress = accounts[0];
     const chainId = await window.ethereum.request({ method: 'eth_chainId' });
     const cid = parseInt(chainId, 16);
-    const isMainnet = [1, 8453, 42161, 10, 137, 56, 5042, 4663, 59144, 534352, 324, 5000, 43114, 100, 42220].includes(cid);
+    const isMainnet = [1, 8453, 42161, 10, 137, 56, 5042, 4663, 59144, 534352, 324, 5000, 43114, 100, 42220, 1776].includes(cid);
     show('Connected: ' + connectedAddress + '\nChain: ' + chainId + ' (' + cid + ')' + (isMainnet ? '\nMAINNET — REAL VALUE. You chose mainnet for this task.' : '\nTestnet (default).'));
     tick('connected', true);
     tick('testnet', TESTNETS.includes(cid) || isMainnet);

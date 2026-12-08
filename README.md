@@ -13,17 +13,18 @@ and lucky-lottery research by 🔬 **zync** + 🦞 **🦁zync.muse🦞** (AI par
 
 ---
 
-## 👛 zync Wallet Extension v1.0.3
+## 👛 zync Wallet Extension v1.0.4
 
 Multichain browser wallet, first stable build (2026-12-08).
 Source: [`zync-wallet-extension/`](zync-wallet-extension/) ·
-Release notes: [`RELEASE-v1.0.3.md`](zync-wallet-extension/RELEASE-v1.0.3.md)
+Release notes: [`RELEASE-v1.0.4.md`](zync-wallet-extension/RELEASE-v1.0.4.md)
 
-- **31 EVM networks** (16 testnets + 15 mainnets) + custom chains
-- **Non-EVM from the same seed:** Solana, Sui, Aptos, NEAR, Bitcoin (BIP-84), TRON
-  — balances, message signing, native sends (Solana/BTC/TRON/NEAR);
-  Sui/Aptos send not yet (address/balance/sign only);
-  Substrate via Nova Wallet (sr25519 deliberately excluded)
+- **33 EVM networks** (17 testnets + 16 mainnets, incl. Injective EVM 1776/1439) + custom chains
+- **Non-EVM from the same seed:** Solana, Sui, Aptos, NEAR, Bitcoin (BIP-84), TRON,
+  **Cosmos + Injective native INJ (Keplr-compatible `window.keplr`, amino/direct/ADR-036)**,
+  **Substrate sr25519 (polkadot.js `window.injectedWeb3['zync-wallet']`, SS58 networks)**
+  — balances, message signing, native sends (Solana/BTC/TRON/NEAR/Cosmos/INJ);
+  Sui/Aptos/Substrate send not yet (address/balance/sign only)
 - **Native-origin auto-detect — default ON:** per-site origin memory;
   popup automatically asks to approve/reject a dApp-requested chain switch —
   no silent switch, mainnet never silent, manual switch always wins
@@ -34,7 +35,7 @@ Release notes: [`RELEASE-v1.0.3.md`](zync-wallet-extension/RELEASE-v1.0.3.md)
 - Security core: AES-GCM + PBKDF2-600k vault, per-request approval windows,
   testnet-first, mainnet = REAL VALUE warning
 - **Identity switch:** OKX compat default, zync-native optional (global + per-site override both ways); team v1.0.2 non-EVM bridge/Sui-Aptos signing/BIP-322/NEP-413 merged additively, nothing removed
-- **141/141 tests pass** (75 background + 21 bridge + 10 popup + 15 multichain + 16 auto-detect + 4 wallet-standard)
+- **152/152 tests pass** (75 background + 21 bridge + 10 popup + 15 multichain + 16 auto-detect + 4 wallet-standard + 11 cosmos-substrate)
 
 ### Install (everyone)
 
@@ -44,8 +45,8 @@ Release notes: [`RELEASE-v1.0.3.md`](zync-wallet-extension/RELEASE-v1.0.3.md)
 4. **Load unpacked** → select the `zync-wallet-extension` folder
 5. Create/import a wallet — testnet first; never share your seed phrase
 
-Packaged ZIP (with icons): `zync-wallet-extension-v1.0.3.zip`,
-sha256 `46c776c348940f28cceace193025fe17f75fbc2cdcc53cb8682bf15724467818`.
+Packaged ZIP (with icons): `zync-wallet-extension-v1.0.4.zip`,
+sha256 `768e6e534c63c0db91186199da2357fbcf8549f34a2c56bc5d45f182d36de792`.
 Chrome Web Store listing not yet (needs developer account/review).
 
 ---
@@ -118,7 +119,7 @@ keyspace explorer, testnet work, zync Wallet download, crew, GitHub/OpenSea link
 
 | Path | What |
 |---|---|
-| `zync-wallet-extension/` | zync Wallet Extension v1.0.3 source + release notes |
+| `zync-wallet-extension/` | zync Wallet Extension v1.0.4 source + release notes |
 | `nfsw_polygon_*.py`, `samb_*.py` | Lucky-lottery sniper (bid maker, safety, vault) |
 | `nfsw_polygon_limit_order.sol` | SambLimitOrderV2 contract source |
 | `tests/` | Sniper script + contract tests |

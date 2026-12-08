@@ -1,5 +1,5 @@
 // Injected into the page (MAIN world) — the EIP-1193 provider dApps talk to.
-// zync Wallet v1.0.3. Registered as a MAIN-world content script in manifest.json
+// zync Wallet v1.0.4. Registered as a MAIN-world content script in manifest.json
 // (no <script> tag, no web_accessible_resources, works under strict page CSP).
 // Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 // Talks to content.js only via window.postMessage, channel DWIF_WALLET_BRIDGE.
@@ -462,7 +462,7 @@
   function pageDisconnect(err) {
     const e = err || { code: 4900, message: 'Provider disconnected' };
     solAccount = null; solanaProvider.publicKey = null; solanaProvider.isConnected = false; solEmit('disconnect', e); solEmit('change', { accounts: [] });
-    for (const P of [zSui, zAptos, zTron, zNear, zBtc]) P._disconnectLocal(e);
+    for (const P of [zSui, zAptos, zTron, zNear, zBtc]) P._disconnectLocal(e); if (typeof zSubstrate !== 'undefined') zSubstrate._disconnectLocal(e);
     suiAcct = null; suiEmit('change', { accounts: [] }); suiEmit('disconnect', e);
     aptosAcct = null; aptosEmit('change', { accounts: [] }); aptosEmit('disconnect', e);
   }
@@ -509,4 +509,116 @@
     }
   };
   registerStdWallet(aptosWallet);
+  // ---- Cosmos / Injective: Keplr-compatible (v1.0.4) --------------------------------
+  // window.keplr is installed only if free (never overwrites real Keplr) and only in
+  // takeover/compat identity mode; zync-native mode removes ours. The same object is
+  // always at window.zyncWallet.keplr / .cosmos / .injective. Every enable/sign/
+  // broadcast is approval-gated in background; mainnet shows REAL VALUE.
+  const keplrReq = (op, params) => request('keplr:' + op, params || []);
+  function offlineSigner(chainId, aminoOnly) {
+    const signer = {
+      getAccounts: async () => {
+        const k = await keplrObj.getKey(chainId);
+        return [{ address: k.bech32Address, algo: k.algo, pubkey: k.pubKey }];
+      },
+      signAmino: async (signerAddress, signDoc) => keplrObj.signAmino(chainId, signerAddress, signDoc, {}),
+      signDirect: async (signerAddress, signDoc) => {
+        if (aminoOnly) throw Object.assign(new Error('signDirect not available on amino-only signer.'), { code: 4200 });
+        return keplrObj.signDirect(chainId, signerAddress, signDoc, {});
+      }
+    };
+    return signer;
+  }
+  const keplrObj = {
+    isZyncWallet: true, isDwifWallet: true, version: '1.0.4', mode: 'extension',
+    defaultOptions: { sign: { preferNoSetFee: false, preferNoSetMemo: false, disableBalanceCheck: false } },
+    enable: async (chainIds) => { await keplrReq('enable', [chainIds]); },
+    disable: async (chainIds) => { await keplrReq('disable', [chainIds]); },
+    getKey: async (chainId) => {
+      const k = await keplrReq('getKey', [chainId]);
+      return { name: k.name, algo: k.algo, pubKey: b64dec(k.pubKey), address: b64dec(k.address), bech32Address: k.bech32Address, isNanoLedger: false, isKeystone: false };
+    },
+    signAmino: async (chainId, signer, signDoc, signOptions) => keplrReq('signAmino', [chainId, signer, signDoc, signOptions || {}]),
+    signDirect: async (chainId, signer, signDoc, signOptions) => {
+      const r = await keplrReq('signDirect', [chainId, signer, {
+        bodyBytes: b64enc(signDoc.bodyBytes), authInfoBytes: b64enc(signDoc.authInfoBytes),
+        chainId: signDoc.chainId || chainId, accountNumber: String(signDoc.accountNumber)
+      }, signOptions || {}]);
+      return {
+        signed: { bodyBytes: b64dec(r.signed.bodyBytes), authInfoBytes: b64dec(r.signed.authInfoBytes), chainId: r.signed.chainId, accountNumber: BigInt(r.signed.accountNumber) },
+        signature: r.signature
+      };
+    },
+    signArbitrary: async (chainId, signer, data) => {
+      const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+      return keplrReq('signArbitrary', [chainId, signer, b64enc(bytes)]);
+    },
+    verifyArbitrary: async (chainId, signer, data, signature) => {
+      const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+      return keplrReq('verifyArbitrary', [chainId, signer, b64enc(bytes), signature]);
+    },
+    experimentalSuggestChain: async (chainInfo) => { await keplrReq('experimentalSuggestChain', [chainInfo]); },
+    sendTx: async (chainId, tx, mode) => {
+      const r = await keplrReq('sendTx', [chainId, b64enc(tx), mode || 'sync']);
+      const hash = String(r.txhash || r.hash || '');
+      return Uint8Array.from(hash.match(/../g) || [], (h) => parseInt(h, 16));
+    },
+    getOfflineSigner: (chainId) => offlineSigner(chainId, false),
+    getOfflineSignerOnlyAmino: (chainId) => offlineSigner(chainId, true),
+    getOfflineSignerAuto: async (chainId) => offlineSigner(chainId, false),
+    getChainInfosWithoutEndpoints: async () => keplrReq('getChainInfosWithoutEndpoints', []),
+    getEnigmaUtils: async () => { throw Object.assign(new Error('Enigma/Secret utils not supported.'), { code: 4200 }); },
+    getSecret20ViewingKey: async () => { throw Object.assign(new Error('Secret viewing keys not supported.'), { code: 4200 }); }
+  };
+  provider.keplr = keplrObj; provider.cosmos = keplrObj; provider.injective = keplrObj;
+  okxWallet.cosmos = keplrObj; okxWallet.keplr = keplrObj;
+  let keplrOurs = false;
+  function applyKeplrGlobal() {
+    if (currentMode === 'takeover') {
+      if (!window.keplr || window.keplr === keplrObj) { window.keplr = keplrObj; keplrOurs = true; }
+    } else if (keplrOurs && window.keplr === keplrObj) {
+      try { delete window.keplr; } catch (e) { window.keplr = undefined; }
+      keplrOurs = false;
+    }
+  }
+  applyKeplrGlobal();
+  window.addEventListener('message', (event) => {
+    if (event.source === window && event.data && event.data.channel === 'DWIF_WALLET_CONFIG') setTimeout(applyKeplrGlobal, 0);
+  });
+  try { window.dispatchEvent(new Event('keplr_keystorechange')); } catch (e) {}
+
+  // ---- Substrate: polkadot.js-compatible (v1.0.4) ------------------------------------
+  // Honest enumeration: window.injectedWeb3['zync-wallet'] (never impersonates
+  // 'polkadot-js'). enable(origin) -> { accounts, signer, metadata } per polkadot.js
+  // extension interface. sr25519 signing approval-gated; mainnet REAL VALUE.
+  const subReq = (op, p) => request('substrate:' + op, [p || {}]);
+  const zSubstrate = famProvider('substrate');
+  provider.substrate = zSubstrate; provider.polkadot = zSubstrate;
+  okxWallet.substrate = zSubstrate;
+  let subAccounts = [];
+  const injected = {
+    version: '1.0.4',
+    enable: async (origin) => {
+      const r = await subReq('enable', {});
+      subAccounts = r.accounts || [];
+      return {
+        accounts: {
+          get: async () => { subAccounts = await subReq('accounts', {}); return subAccounts; },
+          subscribe: (cb) => { subReq('accounts', {}).then((a) => { subAccounts = a; try { cb(a); } catch (e) {} }).catch(() => {}); return () => {}; }
+        },
+        signer: {
+          signPayload: async (payload) => subReq('signPayload', { payload }),
+          signRaw: async (raw) => subReq('signRaw', { address: raw.address, data: raw.data, type: raw.type, id: raw.id })
+        },
+        metadata: {
+          get: async () => [],
+          provide: async () => false
+        },
+        provider: zSubstrate
+      };
+    }
+  };
+  provider.injectedWeb3 = { 'zync-wallet': injected };
+  window.injectedWeb3 = window.injectedWeb3 || {};
+  if (!window.injectedWeb3['zync-wallet']) window.injectedWeb3['zync-wallet'] = injected;
 })();

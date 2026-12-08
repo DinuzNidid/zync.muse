@@ -49,7 +49,7 @@ function boot(shared) {
   };
   const ctx = vm.createContext({ chrome, console, crypto: webcrypto, TextEncoder, TextDecoder, atob, btoa, URL, setTimeout, clearTimeout, Uint8Array, ArrayBuffer, DataView, Uint16Array, Uint32Array, Int32Array, BigUint64Array, Date });
   ctx.self = ctx; const mcSrc = fs.readFileSync(path.join(root, 'multichain.js'), 'utf8');
-  ctx.importScripts = (f) => vm.runInContext(String(f).includes('multichain') ? mcSrc : ethersSrc, ctx);
+  ctx.importScripts = (f) => vm.runInContext(String(f).includes('multichain') ? mcSrc : String(f).includes('cosmos') ? fs.readFileSync(path.join(root, 'cosmos.js'), 'utf8') : String(f).includes('substrate') ? fs.readFileSync(path.join(root, 'substrate.js'), 'utf8') : ethersSrc, ctx);
   vm.runInContext(bgSrc, ctx);
   ctx.providerFor = () => ({ send: async (m, p) => { ctl.rpcCalls.push([m, p]); if (ctl.delay) await new Promise((r) => setTimeout(r, ctl.delay)); if (m in ctl.rpc) return ctl.rpc[m]; throw new Error('no fake rpc for ' + m); } });
   ctx.ethers.HDNodeWallet.prototype.sendTransaction = async function (tx) { ctl.sent = tx; return { hash: '0x' + 'ab'.repeat(32) }; };
@@ -87,7 +87,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
   await t('importing a second wallet over the first is refused', async () => expectErr(await w.call('import_wallet', { seed: MNEMONIC, password: 'another pass' }), -32602));
   await t('wallet survives a service-worker restart (session key re-hydrates)', async () => {
     w = boot(shared);
-    const st = await w.call('get_status'); assert.ok(st.unlocked && st.address === HARDHAT0 && st.version === '1.0.3' && st.autodetect === true);
+    const st = await w.call('get_status'); assert.ok(st.unlocked && st.address === HARDHAT0 && st.version === '1.0.4' && st.autodetect === true);
   });
   await t('lock clears the session key; stored address stays visible when locked', async () => {
     await w.call('lock_wallet');
@@ -401,8 +401,8 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
   await t('get_networks is the single source of truth and matches the chain tables', async () => {
     const r = await w.call('get_networks'); assert.ok(r.ok);
     const ids = r.networks.map((n) => n.chainId).sort((a, b) => a - b);
-    same(ids, [1, 10, 56, 97, 100, 137, 300, 324, 4663, 5000, 5003, 5042, 8453, 10143, 10200, 42161, 42220, 43113, 43114, 46630, 59141, 59144, 80002, 84532, 421614, 534351, 534352, 560048, 5042002, 11155111, 11155420].sort((a, b) => a - b));
-    assert.ok(r.networks.filter((n) => n.isMainnet).length === 15 && r.networks.find((n) => n.chainId === 5042).symbol === 'USDC');
+    same(ids, [1, 10, 56, 97, 100, 137, 300, 324, 4663, 5000, 5003, 5042, 8453, 10143, 10200, 1439, 1776, 42161, 42220, 43113, 43114, 46630, 59141, 59144, 80002, 84532, 421614, 534351, 534352, 560048, 5042002, 11155111, 11155420].sort((a, b) => a - b));
+    assert.ok(r.networks.filter((n) => n.isMainnet).length === 16 && r.networks.find((n) => n.chainId === 5042).symbol === 'USDC');
   });
   await t('popup runner.js chain lists have not drifted from background.js', async () => {
     const rsrc = fs.readFileSync(path.join(root, 'runner/runner.js'), 'utf8');
@@ -554,7 +554,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     assert.strictEqual((await w.dapp('eth_chainId', [], DAPP)).result, '0x1b58');
     const st = await w.call('get_status'); assert.ok(st.chainId === 7000 && st.isMainnet && st.chainName === 'Example Chain');
     const nets = (await w.call('get_networks')).networks; const c = nets.find((n) => n.chainId === 7000); assert.ok(c && c.isCustom && c.isMainnet);
-    assert.strictEqual(nets.filter((n) => !n.isCustom).length, 31);
+    assert.strictEqual(nets.filter((n) => !n.isCustom).length, 33);
   });
   await t('custom chain is used for RPC calls and the send approval carries the real-value warning', async () => {
     w.ctl.rpcCalls = []; w.ctl.rpc.eth_blockNumber = '0x99'; fakeFee(w.ctl); w.ctl.sent = null;

@@ -20,7 +20,7 @@ function boot() {
   ctx.self = ctx;
   const ethersSrc = fs.readFileSync(path.join(root, 'vendor/ethers.umd.min.js'), 'utf8');
   const mcSrc = fs.readFileSync(path.join(root, 'multichain.js'), 'utf8');
-  ctx.importScripts = (f) => vm.runInContext(String(f).includes('multichain') ? mcSrc : ethersSrc, ctx);
+  ctx.importScripts = (f) => vm.runInContext(String(f).includes('multichain') ? mcSrc : String(f).includes('cosmos') ? fs.readFileSync(path.join(root, 'cosmos.js'), 'utf8') : String(f).includes('substrate') ? fs.readFileSync(path.join(root, 'substrate.js'), 'utf8') : ethersSrc, ctx);
   vm.runInContext(fs.readFileSync(path.join(root, 'background.js'), 'utf8'), ctx);
   function call(type, extra, sender) { return new Promise((resolve) => handler({ type, ...extra }, sender || UI, resolve)); }
   const dapp = (method, params) => call('provider_request', { method, params }, DAPP);
