@@ -1,4 +1,4 @@
-// Background service worker — zync Wallet v1.0.0.
+// Background service worker — zync Wallet v1.0.3.
 // Testnet-first: the default network is Sepolia (11155111). Mainnet is an
 // explicit opt-in, and every mainnet switch / sign / send shows a prominent
 // "MAINNET — REAL VALUE" warning in the approval window and requires an
@@ -20,7 +20,7 @@
 importScripts('./vendor/ethers.umd.min.js');
 importScripts('./multichain.js');
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.3';
 const EXPECTED_EVM = '0xE3da2F9545d560873646E6C5CbD9f2cb9a5863D1';
 const KDF_ITER_NEW = 600000;
 const KDF_ITER_LEGACY = 210000;
@@ -29,7 +29,10 @@ const MAX_PENDING = 5;
 const APPROVAL_TTL_MS = 5 * 60 * 1000;
 const RPC_TIMEOUT_MS = 20000;
 const COMPAT_MODES = ['takeover', 'coexist', 'eip6963'];
-const COMPAT_DEFAULT = 'takeover';
+const COMPAT_DEFAULT = 'takeover'; // v1.0.3 identity switch: OKX compat default (zync choice); zync-native optional global/per-site
+const NATIVE_SITES_KEY = 'dwif_native_sites'; // origins forced zync-native (coexist) regardless of global mode
+const COMPAT_SITES_KEY = 'dwif_compat_sites'; // origins where OKX/MetaMask compat (takeover) is applied
+const MAX_COMPAT_SITES = 50;
 const CUSTOM_KEY = 'dwif_custom_networks';
 const MAX_CUSTOM = 10;
 const PROBE_TIMEOUT_MS = 10000;
@@ -248,6 +251,8 @@ async function grantPerm(origin, address) {
 async function revokePerm(origin) {
   const p = await getPerms(); delete p[origin];
   await LOCAL.set({ dwif_permissions: p });
+  const m = await LOCAL.get('dwif_mc_origin'); const st = m.dwif_mc_origin || {};
+  if (st[origin]) { delete st[origin]; await LOCAL.set({ dwif_mc_origin: st }); }
 }
 async function requirePerm(origin) {
   if (!(await hasPerm(origin))) throw E.unauthorized();
@@ -286,6 +291,21 @@ async function logBridge(origin, method, result) {
 async function getCompat() {
   const { dwif_compat_mode } = await LOCAL.get('dwif_compat_mode');
   return COMPAT_MODES.includes(dwif_compat_mode) ? dwif_compat_mode : COMPAT_DEFAULT;
+}
+function normCompatOrigin(v) {
+  let u; try { u = new URL(String(v).trim()); } catch (e) { throw E.invalid('Enter a full site address, e.g. https://app.example.com'); }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw E.invalid('Only http(s) sites can be added.');
+  return u.origin;
+}
+async function getCompatSites() {
+  const r = await LOCAL.get(COMPAT_SITES_KEY);
+  const l = r && r[COMPAT_SITES_KEY];
+  return Array.isArray(l) ? l.filter((x) => typeof x === 'string').slice(0, MAX_COMPAT_SITES) : [];
+}
+async function getNativeSites() {
+  const r = await LOCAL.get(NATIVE_SITES_KEY);
+  const l = r && r[NATIVE_SITES_KEY];
+  return Array.isArray(l) ? l.filter((x) => typeof x === 'string').slice(0, MAX_COMPAT_SITES) : [];
 }
 async function currentChainId() {
   const { dwif_chain_id } = await LOCAL.get('dwif_chain_id');
@@ -332,7 +352,66 @@ async function requestApproval(request) {
 if (chrome.windows && chrome.windows.onRemoved) {
   chrome.windows.onRemoved.addListener((windowId) => {
     for (const entry of pendingApprovals.values()) if (entry.windowId === windowId) entry.settle(false);
+    if (unlockPrompt.windowId === windowId) unlockPrompt.closed = true;
   });
+}
+
+// ---- v1.0.1: unlock-on-demand (OKX-style) ------------------------------------
+// A dApp connect / sign / send while the wallet is LOCKED used to fail with a bare 4100 and no UI. Now the wallet's
+// own popup opens in a small window so the user can unlock, and the request continues once unlocked.
+// Safety: only wallet UI is shown (the password is typed in our own page, never in the dApp); one window at a time;
+// if the user closes it without unlocking, the same origin cannot reopen it for UNLOCK_COOLDOWN_MS; the wait is bounded.
+const UNLOCK_WAIT_MS = 120000;
+const UNLOCK_COOLDOWN_MS = 30000;
+const unlockPrompt = { promise: null, windowId: null, closed: false, cooldown: new Map() };
+const UNLOCK_CONNECT_METHODS = new Set(['eth_requestAccounts', 'wallet_requestPermissions', 'solana:connect']);
+const UNLOCK_ACTION_METHODS = new Set(['personal_sign', 'eth_sign', 'eth_signTypedData', 'eth_signTypedData_v3', 'eth_signTypedData_v4',
+  'eth_sendTransaction', 'eth_signTransaction', 'eth_sendRawTransaction', 'wallet_switchEthereumChain', 'wallet_addEthereumChain',
+  'solana:signMessage', 'solana:signTransaction', 'solana:signAndSendTransaction']);
+function needsUnlockPrompt(origin, method) {
+  if (UNLOCK_CONNECT_METHODS.has(method)) return 'connect';
+  if (/^mc:[a-z]+:connect$/.test(method)) return 'connect';
+  if (UNLOCK_ACTION_METHODS.has(method) || /^mc:[a-z]+:(signMessage|signTransaction|sendNative|switchNetwork)$/.test(method)) return 'action';
+  return null;
+}
+async function ensureUnlockedForRequest(origin, method) {
+  const kind = needsUnlockPrompt(origin, method);
+  if (!kind || !origin || origin === 'unknown') return;
+  if (await getWallet()) return;
+  const { dwif_encrypted_seed } = await LOCAL.get('dwif_encrypted_seed');
+  if (!dwif_encrypted_seed) return; // nothing to unlock: the normal "not imported" error follows
+  // Actions (sign / send / switch) only prompt for sites that are already connected; an unknown site gets no UI.
+  if (kind === 'action') { // v1.0.3: unlock popup only for already-connected origins (EVM perm, Solana grant, or mc family grant)
+    let connected = await hasPerm(origin);
+    if (!connected && method.startsWith('solana:')) connected = !!(((await mcState())[origin] || {}).solana);
+    if (!connected && method.startsWith('mc:')) connected = !!(((await mcState())[origin] || {})[method.split(':')[1]]);
+    if (!connected) return;
+  }
+  const until = unlockPrompt.cooldown.get(origin) || 0;
+  if (until > Date.now()) throw E.unauthorized('Wallet is locked. Unlock it from the extension popup, then retry.');
+  if (!unlockPrompt.promise) {
+    unlockPrompt.closed = false;
+    unlockPrompt.promise = (async () => {
+      try {
+        const win = await chrome.windows.create({ url: chrome.runtime.getURL('popup.html?unlock=1'), type: 'popup', width: 400, height: 640, focused: true });
+        unlockPrompt.windowId = win && win.id != null ? win.id : null;
+        if (unlockPrompt.windowId == null) return false;
+        const t0 = Date.now();
+        while (Date.now() - t0 < UNLOCK_WAIT_MS) {
+          if (await getWallet()) return true;
+          if (unlockPrompt.closed) return false;
+          await new Promise((r) => setTimeout(r, 400));
+        }
+        return false;
+      } catch (e) { return false; }
+      finally {
+        const wid = unlockPrompt.windowId; unlockPrompt.windowId = null; unlockPrompt.promise = null;
+        if (wid != null) { try { await chrome.windows.remove(wid); } catch (e) {} }
+      }
+    })();
+  }
+  const ok = await unlockPrompt.promise;
+  if (!ok) { unlockPrompt.cooldown.set(origin, Date.now() + UNLOCK_COOLDOWN_MS); throw E.unauthorized('Wallet is locked and was not unlocked. Open the extension popup and unlock it first.'); }
 }
 // Drop stale pending-approval records left behind by a service-worker restart.
 LOCAL.get(null).then((all) => {
@@ -665,7 +744,8 @@ async function solanaAccount() {
 }
 async function handleSolana(origin, method, params) {
   const p = (Array.isArray(params) ? params[0] : params) || {};
-  const cluster = p.cluster === 'mainnet-beta' || p.chain === 'solana:mainnet' ? 'solana-mainnet' : 'solana-devnet';
+  const cn = String(p.cluster || p.chain || '').replace(/^solana:/, '');
+  const cluster = cn === 'mainnet-beta' || cn === 'mainnet' ? 'solana-mainnet' : cn === 'testnet' ? 'solana-testnet' : 'solana-devnet';
   const chain = ZyncMC.CHAINS[cluster];
   await idleCheck();
   if (method === 'solana:connect') {
@@ -715,6 +795,179 @@ async function handleSolana(origin, method, params) {
   throw E.unsupported('Unsupported Solana method: ' + method);
 }
 
+// ---- v1.0.0 non-EVM dApp bridge: Sui, Aptos, TRON, NEAR, Bitcoin (+ Solana network state) ----
+// Per-origin, per-family grant + chosen network (testnet/devnet default; mainnet is flagged
+// REAL VALUE in every approval). Connect, network switch, message signing and native sends are
+// each approval-gated; nothing here signs or spends without its own window. Any network change
+// (even to a testnet) needs approval. v1.0.2: Sui/Aptos transaction (BCS) signing, Bitcoin BIP-322
+// message signing and NEAR NEP-413 are implemented (approval-gated). Still not implemented: Sui
+// signAndExecuteTransaction (signing only — nothing is broadcast), Bitcoin signPsbt/pushPsbt,
+// TRON contract calls.
+const MC_KEY = 'dwif_mc_origin';
+const MC_FAMILIES = ['solana', 'sui', 'aptos', 'tron', 'near', 'bitcoin'];
+const MC_DEFAULT = { solana: 'solana-devnet', sui: 'sui-testnet', aptos: 'aptos-testnet', tron: 'tron-nile', near: 'near-testnet', bitcoin: 'bitcoin-testnet' };
+function mcResolve(family, name) {
+  let n = String(name || '').toLowerCase().replace(/^[a-z]+:/, '');
+  if (n === 'livenet' || n === 'mainnet-beta') n = 'mainnet';
+  if (family === 'tron' && n === 'testnet') n = 'nile';
+  const id = family + '-' + n;
+  const c = ZyncMC.CHAINS[id];
+  return c && c.family === family ? id : null;
+}
+async function mcState() { const o = await LOCAL.get(MC_KEY); return o[MC_KEY] || {}; }
+async function mcPut(origin, fam, rec) {
+  const st = await mcState(); st[origin] = st[origin] || {};
+  if (rec) st[origin][fam] = rec; else delete st[origin][fam];
+  if (!Object.keys(st[origin]).length) delete st[origin];
+  await LOCAL.set({ [MC_KEY]: st });
+}
+async function mcAcct(fam, chain) {
+  const payload = await loadPayload();
+  const { dwif_account_index } = await LOCAL.get('dwif_account_index');
+  const acct = await ZyncMC.deriveFamily(payload, fam, dwif_account_index || 0, ethers, chain.mainnet);
+  return { acct, payload, index: dwif_account_index || 0 };
+}
+const b64u8 = (u) => btoa(String.fromCharCode(...u));
+async function handleFamily(origin, method, params) {
+  const m = /^mc:([a-z]+):([A-Za-z]+)$/.exec(method);
+  if (!m || !MC_FAMILIES.includes(m[1])) throw E.unsupported('Unsupported method: ' + method);
+  const fam = m[1], op = m[2];
+  let p = Array.isArray(params) ? params[0] : params; if (p === undefined || p === null) p = {};
+  if (typeof p !== 'object') throw E.invalid('Params must be an object.');
+  if (!origin || origin === 'unknown') throw E.unauthorized();
+  await idleCheck();
+  const rec = ((await mcState())[origin] || {})[fam] || null;
+  const curId = (rec && rec.chainId) || MC_DEFAULT[fam];
+  const cur = ZyncMC.CHAINS[curId];
+  const info = (c, id) => ({ chainId: id, network: id.slice(fam.length + 1), name: c.name, mainnet: c.mainnet });
+  if (op === 'network') return info(cur, curId);
+  if (op === 'accounts') {
+    if (!rec) return [];
+    await requireWallet();
+    const { acct } = await mcAcct(fam, cur);
+    return [{ address: acct.address, publicKey: b64u8(acct.pub || acct.pubCompressed), ...info(cur, curId) }];
+  }
+  if (op === 'disconnect') { await mcPut(origin, fam, null); return {}; }
+  if (op === 'connect') {
+    const wanted = p.network ? mcResolve(fam, p.network) : null;
+    if (p.network && !wanted) throw E.invalid('Unknown ' + fam + ' network: ' + String(p.network).slice(0, 40));
+    const id = wanted || curId, chain = ZyncMC.CHAINS[id];
+    const { acct } = await mcAcct(fam, chain);
+    if (!rec || id !== curId) {
+      const approved = await requestApproval({ kind: 'connect', mc: true, origin, method, chainId: id, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address,
+        detail: 'This site wants to connect your ' + fam + ' address (' + acct.address + ') on ' + chain.name + (chain.mainnet ? ' — MAINNET, REAL VALUE.' : ' (' + (id.endsWith('devnet') ? 'devnet' : 'testnet') + ').') + ' It stays connected until you revoke it in the popup.' });
+      await logBridge(origin, method, approved ? 'approved' : 'rejected');
+      if (!approved) throw E.rejected('User rejected the ' + fam + ' connection.');
+      await touch();
+    }
+    await mcPut(origin, fam, { granted: (rec && rec.granted) || new Date().toISOString(), chainId: id });
+    return { address: acct.address, publicKey: b64u8(acct.pub || acct.pubCompressed), ...info(chain, id) };
+  }
+  if (!rec) throw E.unauthorized();
+  if (op === 'switchNetwork') {
+    const id = mcResolve(fam, p.network);
+    if (!id) throw E.invalid('Unknown ' + fam + ' network: ' + String(p.network || '').slice(0, 40));
+    const chain = ZyncMC.CHAINS[id];
+    const { acct } = await mcAcct(fam, chain);
+    if (id === curId) return { address: acct.address, publicKey: b64u8(acct.pub || acct.pubCompressed), ...info(chain, id) };
+    const approved = await requestApproval({ kind: 'switch_chain', mc: true, origin, method, chainId: id, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address,
+      detail: 'This site wants to switch your ' + fam + ' network from ' + cur.name + ' to ' + chain.name + (chain.mainnet ? ' — MAINNET, REAL VALUE.' : '.') });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the network switch.');
+    await touch();
+    await mcPut(origin, fam, { ...rec, chainId: id });
+    return { address: acct.address, publicKey: b64u8(acct.pub || acct.pubCompressed), ...info(chain, id) };
+  }
+  if (op === 'signMessage') {
+    if (!cur.sign) throw E.unsupported(cur.name + ' message signing is not implemented.');
+    let text;
+    if (p.encoding === 'base64') {
+      try { text = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(String(p.message || '')), (c) => c.charCodeAt(0))); } catch (e) { throw E.invalid('Binary messages are not supported; send valid UTF-8 text.'); }
+    } else text = String(p.message === undefined ? '' : p.message);
+    if (!text || text.length > 4000) throw E.invalid('Message must be 1-4000 characters.');
+    const { acct, payload, index } = await mcAcct(fam, cur);
+    let toSign = text, full = null;
+    if (fam === 'aptos') {
+      const nonce = String(p.nonce === undefined ? '' : p.nonce).slice(0, 100);
+      full = 'APTOS\n' + (p.address ? 'address: ' + acct.address + '\n' : '') + (p.application ? 'application: ' + origin + '\n' : '') + 'message: ' + text + '\nnonce: ' + nonce;
+      toSign = full;
+    }
+    if (fam === 'near' && p.recipient) {
+      // v1.0.2: NEP-413 — the standards-compliant NEAR message path, alongside the
+      // legacy raw-ed25519 signMessage below (kept: used when no recipient is supplied).
+      const approved413 = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address,
+        detail: 'Sign a NEAR NEP-413 message on ' + cur.name + ':\nMessage: ' + text + '\nRecipient: ' + String(p.recipient).slice(0, 200) + (p.callbackUrl ? '\nCallback URL: ' + String(p.callbackUrl).slice(0, 200) : '') + '\nNonce: ' + (p.nonce ? String(p.nonce).slice(0, 100) : '(generated by the wallet)') });
+      await logBridge(origin, method, approved413 ? 'approved' : 'rejected');
+      if (!approved413) throw E.rejected('User rejected the signature request.');
+      await touch();
+      const r413 = await ZyncMC.signNep413(curId, payload, index, { message: text, recipient: String(p.recipient), nonce: p.nonce === undefined ? undefined : p.nonce, callbackUrl: p.callbackUrl }, ethers);
+      return { address: r413.address, signature: r413.signature, publicKey: r413.publicKey, nonce: r413.nonce, message: text, recipient: r413.recipient, callbackUrl: r413.callbackUrl, chainId: curId, nep413: true };
+    }
+    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: 'Sign this ' + fam + ' message on ' + cur.name + ':\n' + toSign.slice(0, 2000) });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the signature request.');
+    await touch();
+    const r = await ZyncMC.signMessage(curId, payload, index, toSign, ethers);
+    return { address: r.address, signature: r.signature, message: text, fullMessage: full, chainId: curId };
+  }
+  if (op === 'balance') { // read-only, grant-gated, no approval window (v1.0.2; used by OKX-shaped getBalance)
+    const { acct } = await mcAcct(fam, cur);
+    return ZyncMC.balance(curId, acct.address);
+  }
+  if (op === 'signTransaction') { // v1.0.2: Sui + Aptos transaction signing (signing only, never broadcast)
+    if (fam !== 'sui' && fam !== 'aptos') throw E.unsupported(fam + ' transaction signing is not implemented.');
+    const raw = p.transactionBlockBytes !== undefined ? p.transactionBlockBytes : (p.transaction !== undefined ? p.transaction : p.rawTransaction);
+    let bytes;
+    if (raw instanceof Uint8Array) bytes = raw;
+    else if (typeof raw === 'string' && raw.startsWith('0x')) {
+      if (!/^0x[0-9a-fA-F]*$/.test(raw) || raw.length % 2 !== 0) throw E.invalid('Transaction bytes must be hex (0x…) or base64.');
+      bytes = new Uint8Array(raw.slice(2).match(/../g).map((h) => parseInt(h, 16)));
+    } else if (typeof raw === 'string') {
+      try { bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)); } catch (e) { throw E.invalid('Transaction bytes must be hex (0x…) or base64.'); }
+    } else throw E.invalid('Transaction bytes required (base64 or 0x hex).');
+    if (!bytes.length || bytes.length > 65536) throw E.invalid('Transaction bytes must be 1-65536 bytes.');
+    const { acct, payload, index } = await mcAcct(fam, cur);
+    const hash = ethers.sha256(bytes);
+    let detailExtra = '';
+    if (fam === 'aptos') {
+      if (bytes.length < 40) throw E.invalid('Aptos transaction bytes too short to verify sender.');
+      const sender = '0x' + [...bytes.slice(0, 32)].map((x) => x.toString(16).padStart(2, '0')).join('');
+      if (!sameAddress(sender, acct.address)) throw E.unauthorized('Aptos transaction sender (' + sender + ') does not match your account (' + acct.address + '). Refusing to sign.');
+      const seq = new DataView(bytes.buffer, bytes.byteOffset + 32, 8).getBigUint64(0, true);
+      detailExtra = 'Sender (verified = your account): ' + sender + '\nSequence number: ' + seq + '\n';
+    }
+    if (fam === 'sui') {
+      // Sui TransactionData BCS sender is not trivially at a fixed offset; require explicit
+      // sender param when supplied and warn blind-signing otherwise (v1.0.3 hardening).
+      const claimed = p.sender || p.address;
+      if (claimed && !sameAddress(String(claimed), acct.address)) throw E.unauthorized('Sui transaction sender does not match your account. Refusing to sign.');
+      detailExtra = 'WARNING: blind signing — Sui transaction contents cannot be fully decoded by this wallet' + (claimed ? '; sender param verified = your account' : '; no sender supplied to verify') + '.\n';
+    }
+    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address,
+      detail: (cur.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'WARNING: blind transaction signing. Sign a ' + fam + ' transaction on ' + cur.name + '.\n' + detailExtra + 'Transaction bytes: ' + bytes.length + ' bytes, SHA-256: ' + hash + '\nFrom: ' + acct.address + '\nThis signs the transaction only — it is NOT broadcast or executed. Only approve if you recognise this transaction in the site UI.' });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the transaction signature.');
+    await touch();
+    if (fam === 'sui') return ZyncMC.signSuiTransaction(curId, payload, index, bytes, ethers);
+    return ZyncMC.signAptosTransaction(curId, payload, index, bytes, ethers);
+  }
+  if (op === 'sendNative') {
+    if (!cur.send) throw E.unsupported(cur.name + ' send is not implemented yet.');
+    const to = await ZyncMC.validateRecipient(curId, p.to);
+    const amount = String(p.amount === undefined ? '' : p.amount);
+    const units = ZyncMC.parseUnits(amount, cur.decimals);
+    const { acct, payload, index } = await mcAcct(fam, cur);
+    const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address,
+      detail: (cur.mainnet ? 'MAINNET — REAL VALUE. This spends real funds.\n' : 'Testnet/devnet transfer.\n') + 'Chain: ' + cur.name + '\nFrom: ' + acct.address + '\nTo: ' + to + '\nAmount: ' + amount + ' ' + cur.symbol + ' (' + units.toString() + ' base units)' });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the transfer.');
+    await touch();
+    const res = await ZyncMC.send(curId, payload, index, to, amount, ethers);
+    return { ...res, chainId: curId };
+  }
+  throw E.unsupported('Unsupported method: ' + method);
+}
+
 async function handleProviderRequest(origin, method, params) {
   if (typeof method !== 'string') throw E.invalid('Method must be a string.');
   if (params === undefined || params === null) params = [];
@@ -724,7 +977,9 @@ async function handleProviderRequest(origin, method, params) {
   // Activity is recorded only for user-approved actions and wallet-UI interactions.
   await idleCheck();
   await loadCustom();
+  await ensureUnlockedForRequest(origin, method); // v1.0.1 unlock-on-demand
   if (method.startsWith('solana:')) return handleSolana(origin, method, params);
+  if (method.startsWith('mc:')) return handleFamily(origin, method, params);
   const chainId = await currentChainId();
 
   if (RPC_PASSTHROUGH.has(method)) return providerFor(chainId).send(method, params);
@@ -877,7 +1132,7 @@ async function handleInternal(msg, sender) {
       const w = await getWallet();
       const cid = netFor(dwif_chain_id) ? dwif_chain_id : 11155111;
       const net = netFor(cid);
-      return { hasWallet: !!dwif_encrypted_seed, unlocked: !!w, address: w ? w.address : null, storedAddress: dwif_address || null, chainId: cid, chainName: net.name, isMainnet: isMainnet(cid), isCustom: isCustom(cid), expectedEvm: EXPECTED_EVM, version: VERSION, compatMode: await getCompat(), accountIndex: dwif_account_index || 0, hasPassphrase: !!dwif_has_passphrase, autodetect: await getAutodetect() };
+      return { hasWallet: !!dwif_encrypted_seed, unlocked: !!w, address: w ? w.address : null, storedAddress: dwif_address || null, chainId: cid, chainName: net.name, isMainnet: isMainnet(cid), isCustom: isCustom(cid), expectedEvm: EXPECTED_EVM, version: VERSION, compatMode: await getCompat(), compatSites: await getCompatSites(), nativeSites: await getNativeSites(), accountIndex: dwif_account_index || 0, hasPassphrase: !!dwif_has_passphrase, autodetect: await getAutodetect() };
     }
     case 'import_wallet': {
       const { dwif_encrypted_seed } = await LOCAL.get('dwif_encrypted_seed');
@@ -921,7 +1176,7 @@ async function handleInternal(msg, sender) {
       await clearUnlocked();
       // v0.3.6: also clear custom networks, the selected chain and the compat mode — a forgotten
       // wallet used to leave its custom RPCs configured.
-      await LOCAL.remove(['dwif_encrypted_seed', 'dwif_address', 'dwif_bridge_log', 'dwif_permissions', 'dwif_unlock_fail', 'dwif_account_index', 'dwif_has_passphrase', CUSTOM_KEY, 'dwif_chain_id', 'dwif_compat_mode', ORIGIN_PREFS_KEY]);
+      await LOCAL.remove(['dwif_encrypted_seed', 'dwif_address', 'dwif_bridge_log', 'dwif_permissions', 'dwif_unlock_fail', 'dwif_account_index', 'dwif_has_passphrase', CUSTOM_KEY, 'dwif_chain_id', 'dwif_compat_mode', COMPAT_SITES_KEY, NATIVE_SITES_KEY, ORIGIN_PREFS_KEY, 'dwif_mc_origin']);
       CUSTOM = {};
       return {};
     case 'set_chain': {
@@ -1033,7 +1288,37 @@ async function handleInternal(msg, sender) {
       await touch();
       return ZyncMC.signMessage(msg.chainId, payload, dwif_account_index || 0, msg.message, ethers);
     }
-    case 'get_compat': return { mode: await getCompat() };
+    case 'get_compat': return { mode: await getCompat(), sites: await getCompatSites(), nativeSites: await getNativeSites() };
+    case 'add_compat_site': {
+      const o = normCompatOrigin(msg.origin);
+      const l = await getCompatSites();
+      if (!l.includes(o)) {
+        if (l.length >= MAX_COMPAT_SITES) throw E.invalid('Too many compat sites (max ' + MAX_COMPAT_SITES + ').');
+        l.push(o); await LOCAL.set({ [COMPAT_SITES_KEY]: l });
+      }
+      return { sites: l };
+    }
+    case 'remove_compat_site': {
+      const o = String(msg.origin);
+      const l = (await getCompatSites()).filter((x) => x !== o);
+      await LOCAL.set({ [COMPAT_SITES_KEY]: l });
+      return { sites: l };
+    }
+    case 'add_native_site': {
+      const o = normCompatOrigin(msg.origin);
+      const l = await getNativeSites();
+      if (!l.includes(o)) {
+        if (l.length >= MAX_COMPAT_SITES) throw E.invalid('Too many native sites (max ' + MAX_COMPAT_SITES + ').');
+        l.push(o); await LOCAL.set({ [NATIVE_SITES_KEY]: l });
+      }
+      return { ok: true, nativeSites: l };
+    }
+    case 'remove_native_site': {
+      const o = normCompatOrigin(msg.origin);
+      const l = (await getNativeSites()).filter((x) => x !== o);
+      await LOCAL.set({ [NATIVE_SITES_KEY]: l });
+      return { ok: true, nativeSites: l };
+    }
     case 'set_compat': {
       if (!COMPAT_MODES.includes(msg.mode)) throw E.invalid('Unknown compatibility mode.');
       await LOCAL.set({ dwif_compat_mode: msg.mode });

@@ -8,7 +8,7 @@
 <body>
 <header>
   <h1>zync Wallet</h1>
-  <p>Testnet-first &mdash; v1.0.0 &mdash; mainnet is an explicit opt-in</p>
+  <p>Testnet-first &mdash; v1.0.3 &mdash; mainnet is an explicit opt-in</p>
 </header>
 <main>
   <p class="warn"><b>Warning:</b> the seed used for the FLOP testnet wallet was pasted in chat once. Do NOT fund mainnet addresses from it with large real value. Use a fresh offline seed for real funds. FLOP work stays TESTNET ONLY.</p>
@@ -90,20 +90,30 @@
   </section>
 
   <section data-pane="settings">
-    <h2>dApp compatibility</h2>
+    <h2>Identity switch — dApp detection</h2>
     <select id="compat-select">
-      <option value="takeover">Takeover (default) &mdash; window.ethereum</option>
-      <option value="coexist">Coexist &mdash; only if no other wallet</option>
+      <option value="coexist">zync Wallet native &mdash; own identity only, window.ethereum only if free</option>
+      <option value="takeover">OKX compat (default) &mdash; detect as OKX: window.ethereum + okxwallet + isMetaMask</option>
       <option value="eip6963">EIP-6963 only &mdash; never touch window.ethereum</option>
     </select>
+    <h3>Per-site override: OKX compat sites</h3>
+    <div class="muted">Force OKX detection on these sites even if global identity is zync-native.</div>
+    <div id="compat-sites"></div>
+    <input id="compat-site-input" type="text" placeholder="https://app.example.com" autocomplete="off">
+    <button id="compat-site-add" type="button">Add OKX site</button>
+    <h3>Per-site override: zync-native sites</h3>
+    <div class="muted">Force zync Wallet native identity on these sites even though OKX is the default.</div>
+    <div id="native-sites"></div>
+    <input id="native-site-input" type="text" placeholder="https://app.example.com" autocomplete="off">
+    <button id="native-site-add" type="button">Add native site</button>
     <label><input type="checkbox" id="autodetect-toggle" checked> Native-origin auto-detect (default on)</label>
     <p class="muted">Remembers each site's approved chain + account. On connect, a remembered <b>testnet</b> is restored automatically; a remembered or site-requested <b>mainnet/custom</b> chain is only suggested inside the approval window — never switched silently. Turning this off forgets all site memory.</p>
-    <p class="muted">Takeover makes MetaMask-only dApps work but overrides other installed wallets and reports <code>isMetaMask: true</code>. Coexist and EIP-6963 leave your other wallets alone; modern dApps (wagmi, RainbowKit) still list this wallet by name.</p>
+    <p class="muted">zync-native reports only the zync identity (<code>isZyncWallet</code>, EIP-6963 <code>zync Wallet</code>); modern dApps (wagmi, RainbowKit) list it by name. OKX/MetaMask compat makes OKX- or MetaMask-only dApps work, but overrides other installed wallets and reports <code>isMetaMask</code> / <code>isOkxWallet: true</code>, identity switch is global + per-site override; zync identity (isZyncWallet/EIP-6963) is always kept.</p>
     <div id="compat-note" class="muted"></div>
   </section>
 
   <section data-pane="wallet">
-    <h2>Multichain (v1.0.0)</h2>
+    <h2>Multichain (v1.0.3)</h2>
     <p class="muted">Derived from your seed: Solana, Bitcoin (BIP-84), TRON, Sui, Aptos, NEAR + all EVM networks. Unlock to see addresses. Mainnet sends always show a REAL VALUE approval. Sui/Aptos: address/balance/sign only for now. Substrate (sr25519) not included — use Nova Wallet.</p>
     <div id="mc-addresses" class="muted">Unlock to derive multichain addresses.</div>
     <label>Chain</label>
@@ -132,7 +142,7 @@
     <div id="bridge-log" class="log">No requests yet.</div>
     <p class="muted">Every connect / sign / send from a dApp asks you first in an approval window. Nothing is auto-approved.</p>
   </section>
-  <p class="credit">zync Wallet v1.0.0 &mdash; built by zync.muse · 🔬 zync + 🦞</p>
+  <p class="credit">zync Wallet v1.0.3 &mdash; built by zync.muse · 🔬 zync + 🦞</p>
 </main>
 <script src="popup.js"></script>
 </body>

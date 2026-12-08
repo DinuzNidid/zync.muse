@@ -125,3 +125,71 @@ Scope: the four minor items from the independent audit of v0.3.5 plus three cosm
 | 51 | Cosmetic | No "built by" credit in the extension itself | **Fixed** – popup and approval footers now read "zync Wallet v0.3.6 — built by zync.muse"; README carries the same line. |
 
 Still open from the v0.3.5 audit (by design or documented): the compat-mode first-milliseconds timing window (reload tabs after switching modes); `eth_sign` is supported by design (approval-gated); AUDIT.md history for v0.3.2→v0.3.3 and v0.3.3→v0.3.4 is still missing from this file (dropped in v0.3.5) — the full history is in the workspace audit report.
+
+
+---
+
+# v1.0.0 patch: OKX-compatible auto-detect hardening
+
+- `window.okxwallet` alias + `isOKExWallet`/`isOkxWallet` flags are now re-asserted (takeover only) on `eip6963:requestProvider`, `popstate` and `hashchange`; a real OKX provider is never overwritten.
+- `okxwallet#initialized` is dispatched on load in takeover mode.
+- zync identities unchanged: `isDwifWallet`, `isZyncWallet`, EIP-6963 `zync Wallet` / `com.zync.wallet`.
+- `inject.js` header version corrected (v0.3.6 -> v1.0.0).
+- Tests: 3 new cases in `tests/test-bridge.cjs` (14 passed); all suites green. Not verified in a live browser.
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+
+## v1.0.0 patch 2: zync-native identity by default, OKX/MetaMask compat opt-in
+
+- Default mode is now `coexist` (labelled **zync-native**): zync identity only, no OKX/MetaMask flags, no `window.okxwallet`; `window.ethereum` only if free. Resolves the earlier "misreports identity" note.
+- `takeover` is kept unchanged and relabelled **OKX/MetaMask compat** (no feature removed). New per-site list (`dwif_compat_sites`, max 50 origins, http(s) only, normalized to origin, wallet-UI-only messages `add_compat_site` / `remove_compat_site`): content.js pushes `takeover` for listed origins and the saved mode elsewhere. Forgetting the wallet clears the list.
+- When compat arrives after load, inject.js fires `ethereum#initialized` + `okxwallet#initialized` and re-announces over EIP-6963. dApps that read `window.okxwallet` strictly at script start on an allowlisted site may still need a reload.
+- Tests: bridge 16, background 70, all suites green. Not verified in a live browser.
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+
+
+## v1.0.0 patch 3: non-EVM dApp bridge (Sui, Aptos, TRON, NEAR, Bitcoin) + devnet/testnet variants
+
+- New chains: `solana-testnet`, `tron-shasta`, `sui-devnet`, `aptos-devnet` (16 non-EVM chain ids); matching RPC hosts added to `manifest.json` `host_permissions`.
+- `background.js`: `handleFamily` serves `mc:<family>:<op>` (network, accounts, connect, disconnect, switchNetwork, signMessage, sendNative). Grants are per origin and per family (`dwif_mc_origin`), default testnet/devnet, **independent of the EVM grant**; `revokePerm` and Forget wallet clear them. Passive `accounts`/`network` never open a window.
+- Hardening decision: `connect` with a *different* network than the stored one needs approval (not just mainnet), so a connected site cannot silently move a user between networks.
+- `inject.js`: zync-shaped providers under `window.zyncWallet.<chain>` (+ `tronLink` alias on our object only; no Phantom/UniSat/Petra/TronLink globals), Sui wallet-standard, Solana now advertises `solana:testnet`.
+- Test fix: the first draft of the new tests failed because `assert.deepStrictEqual([])` compares across the `vm` realm boundary (different `Array.prototype`) and the failure cascaded; tests now check `Array.isArray` + length.
+- Tests: 70 background, 18 bridge, 8 multichain, 12 auto-detect, 10 popup-UI. Not verified in a live browser.
+- Still open: EIP-1193 `disconnect` event; Sui/Aptos tx signing; BIP-322; NEP-413; OKX byte-exact sub-provider shapes.
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+
+## v1.0.1 patch: OKX-parity audit (inject / popup / multichain)
+
+Question audited: does the extension auto-inject, auto-pop-up connect / approve, switch and add chains (EVM / Solana / Sui / TRON ...) like OKX Wallet?
+
+| Capability | v1.0.0 | v1.0.1 |
+|---|---|---|
+| Auto-inject window.ethereum + EIP-6963 | yes (uuid not UUIDv4, non-base64 icon) | yes, uuid + icon spec-compliant |
+| Auto-inject in iframes | no | yes (`all_frames`) |
+| Solana / Sui discovery by wallet-standard apps | **broken** (`callback is not a function`) | works (real lib verified) |
+| Connect / sign / send / switch / add-chain approval popups | yes | yes |
+| Popup when wallet is locked | none (bare 4100) | unlock window, request resumes |
+| EVM mainnet / testnet / custom chains, switch + add | yes | yes |
+| Solana, Sui, Aptos, TRON, NEAR, BTC testnet/devnet/mainnet | yes | yes |
+
+Still open (unchanged): EIP-1193 `disconnect` event; Sui/Aptos tx signing; BIP-322; NEP-413; OKX byte-exact sub-provider shapes (zync-native identity is deliberate; OKX compat is opt-in per site); live-browser verification of the loaded extension.
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+
+## v1.0.2 patch: disconnect event, Sui/Aptos tx signing, BIP-322, NEP-413, OKX sub-provider shapes
+
+Additive upgrade on v1.0.1 — nothing from v1.0.1 was removed, disabled or narrowed (Cavin's standing instruction: additive upgrades only). Every existing feature, chain, provider shape, flag, default and behaviour is kept; the five items below are additions alongside what exists. Two existing test assertions were updated to match the new additive behaviour (not deleted): `test-autodetect.cjs` now expects `mc:bitcoin:signMessage` to succeed with an `smp`-prefixed BIP-322 signature (it used to assert 4200), and `test-walletstandard.cjs` now expects 3 registered wallets (Solana, Sui, Aptos) instead of 2.
+
+| # | Item | Status in v1.0.2 |
+|---|---|---|
+| 52 | EIP-1193 `disconnect` event | **Verified** — `content.js` emits `disconnect` (`{ code: 4900, message: 'Provider disconnected' }`) when connected accounts go to `[]` (revoke / lock / auto-lock), alongside the existing `accountsChanged []`; `inject.js` clears `selectedAddress` and re-emits it on the EVM provider and on every chain provider (Solana, Sui, Aptos, TRON, NEAR, Bitcoin). Tests: 3 new cases in `tests/test-bridge.cjs` (21 passed). |
+| 53 | Sui transaction signing | **Verified** — `sui:signTransaction` (wallet-standard) + `zyncWallet.sui.signTransaction()`; intent `[0,0,0]` blake2b-256 digest, ed25519, `0x00 \|\| sig \|\| pubkey` base64; bytes returned unchanged; approval shows the tx-bytes SHA-256. Signature verified against the public key in tests. **Not done:** `signAndExecuteTransaction` — signing only, nothing is executed or broadcast. |
+| 54 | Aptos transaction signing | **Verified** — `aptos:signTransaction` (wallet-standard + Petra-style `{ signature, publicKey, authenticator }`); signing message is `SHA3-256("APTOS::RawTransaction") \|\| BCS(RawTransaction)`. Correction: the brief's "no extra hash" guess was wrong — the domain prefix is required by the Aptos spec, proven by the signer-aptos known-answer test (privkey `9d61b19d…`, tx `deadbeef00010203`, signature `b63e6421…` matches exactly). Approval shows the decoded sender + sequence number when available. Signing only, no broadcast. |
+| 55 | BIP-322 Bitcoin message signing | **Verified** — `zyncWallet.bitcoin.signMessage()` (UniSat-style, returns the signature string); "simple" format, `smp`-prefixed base64 witness stack, P2WPKH only. Published BIP-322 vectors check out: message hash `f0eb03b1…` for "Hello World", `toSpend` txid `b79d1967…`, and the published `smp…` signature for `bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l` recovers the witness pubkey against our sighash. (One real bug found while verifying: the sighash preimage must use the `to_sign` version 0, not 2 — fixed.) Messages 1–4000 chars, approval-gated. |
+| 56 | NEAR NEP-413 | **Verified** — `zyncWallet.near.signNep413()` and `signMessage({ message, recipient, nonce?, callbackUrl? })`; Borsh payload (`tag 2147484061`, message, 32-byte nonce, recipient, `Option<String>` callbackUrl), SHA-256, ed25519; returns `{ signature, publicKey, nonce }` (base64), random 32-byte nonce generated when not supplied. Test hand-computes the expected Borsh bytes for a fixed vector and verifies the signature. The legacy raw-ed25519 NEAR `signMessage` is kept and still used when no recipient is supplied. |
+| 57 | OKX sub-provider shapes | **Verified** — `window.zyncWallet.okxwallet` groups the same objects (`ethereum`, `solana`, `bitcoin`, `sui`, `aptos`, `tronLink`); Solana reports `isOkxWallet: true`; Bitcoin adds UniSat-style `getBalance` + `signPsbt`/`pushPsbt` (4200, clear message); TRON adds a `tronWeb`-shaped surface (`ready`, `defaultAddress`, `trx.sign` for messages, `trx.getBalance`, `contract()` → 4200); Aptos is now a registered wallet-standard wallet. **Deliberate deviation, flagged:** `window.okxwallet` in takeover mode is still the EVM provider itself (existing v1.0.1 behaviour, relied on by existing tests) — the OKX sub-provider surface is reached through its `.<chain>` properties (same objects) and through `window.zyncWallet.okxwallet`. zync identity untouched; a real OKX install is never overwritten. **Not done:** Bitcoin `signPsbt`/`pushPsbt`, TRON contract calls, TRON transaction-object signing. |
+
+Tests: 74 background, 21 bridge, 15 multichain, 16 auto-detect, 10 popup-UI, 4 wallet-standard = 140, 0 failed.
+
+**Live-browser verification — done 2026-12-09 on the VM by cavin.muse (headed Chromium under Xvfb, Playwright).** Chrome 131 first (too old: no WebCrypto Ed25519, so the popup could not derive multichain addresses), then Chrome 159.0.8154.6. Probe page `live-test/probe.html` + `live-test/run-live.mjs`, full result in `live-test/live-probe-2026-12-09-0255.txt`: `window.ethereum` present (`isDwifWallet`/`isZyncWallet` true, `isMetaMask` false in default coexist mode), EIP-6963 announce with valid UUIDv4 + rdns `com.zync.wallet`, wallet-standard finds Solana + Sui + Aptos (Sui/Aptos list `signTransaction`), `window.solana` present, `zyncWallet.okxwallet` groups `ethereum`/`solana`/`bitcoin`/`sui`/`aptos`/`tronLink` with `isOkxWallet: true` on Solana, `chainId 0xaa36a7` (Sepolia), service worker `chrome-extension://gnfhbdbippgkcpaphiilhoaopknncgae/background.js` running, no page errors except a favicon 404. Burner seed imported into the persistent VM profile (`vm-profile/`) via the extension's own import form; after a browser restart + unlock, the popup's derived addresses all MATCH Cavin's burner: EVM `0x6a18969EB94600138bbc70E1E3f1F38BCDa28aD8`, BTC `bc1qnw40xgm2pmqlw23zfehzfamazxx9h0k8qdf835`, Solana `CYjU7mQMZc3MnbziyfRLdvrhxpHQSvfQA6rMQu86SmRn`, TRON `THZZagYxo7vaS4z1NUVoDTBRyEDAoMzntJ`, SUI `0xff92d9c4c5447292989a0350da7d87f36f397ced580d946e590a53fdf37192e7`, NEAR `3d863dcd87048d81b0dea8093c49e1d99b155443978c2319daec2c70a72d854a`. Vault password is random, stored chmod 600 in `VAULT_PASSWORD.txt` next to the profile, never in chat or logs. Launch the installed VM browser anytime with `run-vm-browser.sh`. Still not verified live: approval-popup clicks in a real dApp flow, Sui/Aptos tx signing against a real dApp, BIP-322 verification in an external wallet, NEP-413 verification by a NEAR dApp — those need Cavin's own Chrome and a dApp.
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+

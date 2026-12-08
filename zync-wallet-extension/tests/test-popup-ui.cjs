@@ -8,8 +8,8 @@ const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
 let pass = 0, fail = 0;
 function t(name, fn) { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); } }
-console.log('zync Wallet v1.0.0 — popup UI self-test');
-t('version bumped to 1.0.0', () => assert.strictEqual(manifest.version, '1.0.0'));
+console.log('zync Wallet v1.0.3 — popup UI self-test');
+t('version bumped to 1.0.3', () => assert.strictEqual(manifest.version, '1.0.3'));
 t('hero card + quick actions present', () => { for (const id of ['hero', 'hero-balance', 'qa-copy', 'qa-receive', 'qa-network', 'qa-lock', 'receive-panel']) assert.ok(html.includes('id="' + id + '"'), id); });
 t('tabs present (wallet/network/sites/settings)', () => { for (const tab of ['wallet', 'network', 'sites', 'settings']) assert.ok(html.includes('data-tab="' + tab + '"'), tab); });
 t('network pills + account cards + token row present', () => { for (const id of ['network-pills', 'account-cards', 'token-ico', 'balance']) assert.ok(html.includes('id="' + id + '"'), id); });
@@ -28,7 +28,7 @@ t('permissions unchanged: storage+alarms only, no broad host perms', () => {
 });
 t('popup messages allowlisted (mc sends are approval-gated in background)', () => {
   const types = [...js.matchAll(/type: '([a-z_]+)'/g)].map((m) => m[1]);
-  const allowed = new Set(['get_status', 'get_accounts', 'get_networks', 'remove_custom_network', 'get_balance', 'get_permissions', 'revoke_permission', 'get_bridge_log', 'import_wallet', 'unlock_wallet', 'lock_wallet', 'forget_wallet', 'set_chain', 'set_account', 'set_compat', 'mc_chains', 'mc_addresses', 'mc_balance', 'mc_send', 'mc_sign_message', 'set_autodetect']);
+  const allowed = new Set(['get_status', 'get_accounts', 'get_networks', 'remove_custom_network', 'get_balance', 'get_permissions', 'revoke_permission', 'get_bridge_log', 'import_wallet', 'unlock_wallet', 'lock_wallet', 'forget_wallet', 'set_chain', 'set_account', 'set_compat', 'add_compat_site', 'remove_compat_site', 'add_native_site', 'remove_native_site', 'mc_chains', 'mc_addresses', 'mc_balance', 'mc_send', 'mc_sign_message', 'set_autodetect']);
   for (const ty of types) assert.ok(allowed.has(ty), ty);
 });
 t('truncateAddr logic', () => {

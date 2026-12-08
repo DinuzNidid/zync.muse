@@ -15,6 +15,7 @@
         "http://*/*"
       ],
       "run_at": "document_start",
+      "all_frames": true,
       "world": "MAIN"
     },
     {
@@ -25,10 +26,11 @@
         "https://*/*",
         "http://*/*"
       ],
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "all_frames": true
     }
   ],
-  "description": "Testnet-first multichain wallet for zync: EVM + Solana/BTC/TRON/Sui/Aptos/NEAR, native-origin auto-detect default on, OKX-compatible detection, per-request approval, mainnet REAL VALUE warning.",
+  "description": "Testnet-first multichain wallet for zync: EVM + Solana/BTC/TRON/Sui/Aptos/NEAR, native-origin auto-detect default on, identity switch: OKX/MetaMask compat by default, zync-native optional (global or per site), per-request approval, mainnet REAL VALUE warning.",
   "host_permissions": [
     "https://ethereum-sepolia-rpc.publicnode.com/*",
     "https://sepolia.base.org/*",
@@ -62,6 +64,10 @@
     "https://rpc.gnosischain.com/*",
     "https://forno.celo.org/*",
     "https://api.devnet.solana.com/*",
+    "https://api.testnet.solana.com/*",
+    "https://api.shasta.trongrid.io/*",
+    "https://fullnode.devnet.sui.io/*",
+    "https://fullnode.devnet.aptoslabs.com/*",
     "https://api.mainnet-beta.solana.com/*",
     "https://mempool.space/*",
     "https://nile.trongrid.io/*",
@@ -79,6 +85,6 @@
     "storage",
     "alarms"
   ],
-  "version": "1.0.0",
+  "version": "1.0.3",
   "minimum_chrome_version": "111"
 }

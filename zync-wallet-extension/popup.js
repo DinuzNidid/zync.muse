@@ -149,6 +149,28 @@ async function refresh() {
   if (document.activeElement !== sel) sel.value = String(status.chainId || 11155111); // don't fight an open dropdown
   const cm = el('compat-select');
   if (cm && document.activeElement !== cm && status.compatMode) cm.value = status.compatMode;
+  const cs = el('compat-sites');
+  if (cs) {
+    cs.textContent = '';
+    (status.compatSites || []).forEach((o) => {
+      const row = document.createElement('div');
+      const lab = document.createElement('span'); lab.textContent = o + ' ';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove';
+      b.addEventListener('click', async () => { await send({ type: 'remove_compat_site', origin: o }); refresh(); });
+      row.appendChild(lab); row.appendChild(b); cs.appendChild(row);
+    });
+  }
+  const ns = el('native-sites');
+  if (ns) {
+    ns.textContent = '';
+    (status.nativeSites || []).forEach((o) => {
+      const row = document.createElement('div');
+      const lab = document.createElement('span'); lab.textContent = o + ' ';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove';
+      b.addEventListener('click', async () => { await send({ type: 'remove_native_site', origin: o }); refresh(); });
+      row.appendChild(lab); row.appendChild(b); ns.appendChild(row);
+    });
+  }
   const current = NETWORKS.find((n) => n.chainId === (status.chainId || 11155111));
   const warnEl = el('mainnet-warning');
   if (warnEl) warnEl.hidden = !(current && current.isMainnet);
@@ -208,7 +230,7 @@ el('unlock-btn').addEventListener('click', async () => {
   const password = el('unlock-password').value;
   const r = await send({ type: 'unlock_wallet', password });
   el('unlock-password').value = '';
-  if (r.ok) { showMsg('Unlocked.'); } else { showMsg('Unlock failed: ' + (r.error || 'wrong password?'), true); }
+  if (r.ok) { showMsg('Unlocked.'); if (/[?&]unlock=1/.test(location.search)) setTimeout(() => { try { window.close(); } catch (e) {} }, 300); } else { showMsg('Unlock failed: ' + (r.error || 'wrong password?'), true); }
   refresh();
 });
 
@@ -245,6 +267,22 @@ el('account-go').addEventListener('click', () => {
 el('compat-select').addEventListener('change', async (e) => {
   const r = await send({ type: 'set_compat', mode: e.target.value });
   el('compat-note').textContent = r.ok ? 'Saved. Reload open dApp tabs for the change to apply everywhere.' : 'Could not save: ' + (r.error || 'error');
+  refresh();
+});
+
+el('compat-site-add').addEventListener('click', async () => {
+  const inp = el('compat-site-input');
+  const r = await send({ type: 'add_compat_site', origin: inp.value });
+  el('compat-note').textContent = r.ok ? 'Site added. Reload that dApp tab.' : 'Could not add: ' + (r.error || 'error');
+  if (r.ok) inp.value = '';
+  refresh();
+});
+
+el('native-site-add').addEventListener('click', async () => {
+  const inp = el('native-site-input');
+  const r = await send({ type: 'add_native_site', origin: inp.value });
+  el('compat-note').textContent = r.ok ? 'Native site added. Reload that dApp tab.' : 'Could not add: ' + (r.error || 'error');
+  if (r.ok) inp.value = '';
   refresh();
 });
 

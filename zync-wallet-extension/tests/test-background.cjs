@@ -1,4 +1,4 @@
-// Self-test for zync Wallet v1.0.0 background.js (no browser needed).
+// Self-test for zync Wallet v1.0.2 background.js (no browser needed).
 // Run: node tests/test-background.cjs        (Node 18+)
 // It loads the real background.js + vendored ethers into a sandbox with a mocked
 // chrome.* API and a fake RPC, then exercises the security-relevant flows.
@@ -36,7 +36,7 @@ function boot(shared) {
       create: async ({ url }) => {
         const w = { id: ++winSeq, url }; ctl.windows.push(w);
         const id = new URL(url).searchParams.get('id');
-        if (ctl.autoAnswer) setTimeout(async () => {
+        if (ctl.autoAnswer && id) setTimeout(async () => {
           const pend = (await local.get('dwif_pending_' + id))['dwif_pending_' + id]; ctl.lastPending = pend;
           const verdict = typeof ctl.autoAnswer === 'function' ? ctl.autoAnswer(pend) : ctl.autoAnswer;
           call('approval_response', { id, approved: verdict === 'approve' }, { id: 'testid', url: 'chrome-extension://testid/approval.html?id=' + id, tab: { windowId: w.id } });
@@ -72,7 +72,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
   const shared = { local: makeStore(), session: makeStore() };
   let w = boot(shared);
   const E = w.ctx.ethers;
-  console.log('zync Wallet v1.0.0 — background self-test');
+  console.log('zync Wallet v1.0.2 — background self-test');
 
   console.log('Wallet storage & crypto');
   await t('import (messy whitespace/case) derives the right address, stores v2 blob @600k', async () => {
@@ -87,7 +87,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
   await t('importing a second wallet over the first is refused', async () => expectErr(await w.call('import_wallet', { seed: MNEMONIC, password: 'another pass' }), -32602));
   await t('wallet survives a service-worker restart (session key re-hydrates)', async () => {
     w = boot(shared);
-    const st = await w.call('get_status'); assert.ok(st.unlocked && st.address === HARDHAT0 && st.version === '1.0.0' && st.autodetect === true);
+    const st = await w.call('get_status'); assert.ok(st.unlocked && st.address === HARDHAT0 && st.version === '1.0.3' && st.autodetect === true);
   });
   await t('lock clears the session key; stored address stays visible when locked', async () => {
     await w.call('lock_wallet');
@@ -412,14 +412,26 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     same(rt.slice().sort((a, b) => a - b), r.networks.filter((n) => !n.isMainnet).map((n) => n.chainId).sort((a, b) => a - b));
     same(rm.slice().sort((a, b) => a - b), r.networks.filter((n) => n.isMainnet).map((n) => n.chainId).sort((a, b) => a - b));
   });
-  await t('compat mode: default takeover; set/get; invalid rejected; only the wallet UI may set it', async () => {
+  await t('compat mode: default takeover (OKX compat, v1.0.3 identity switch); set/get; invalid rejected; only the wallet UI may set it', async () => {
     assert.strictEqual((await w.call('get_status')).compatMode, 'takeover');
     assert.ok((await w.call('set_compat', { mode: 'eip6963' })).ok);
     assert.strictEqual((await w.call('get_compat')).mode, 'eip6963');
     expectErr(await w.call('set_compat', { mode: 'evil' }), -32602);
     expectErr(await w.call('set_compat', { mode: 'takeover' }, DAPP), 4100);
     assert.strictEqual((await w.call('get_compat')).mode, 'eip6963');
-    await w.call('set_compat', { mode: 'takeover' });
+    await w.call('set_compat', { mode: 'coexist' });
+  });
+  await t('compat sites: add normalizes to origin, dedupes, rejects bad/non-http, remove, wallet UI only', async () => {
+    assert.strictEqual(JSON.stringify((await w.call('get_compat')).sites), '[]');
+    const a = await w.call('add_compat_site', { origin: 'https://App.Example.com/some/path?x=1' });
+    assert.ok(a.ok); assert.strictEqual(JSON.stringify(a.sites), '["https://app.example.com"]');
+    assert.strictEqual(JSON.stringify((await w.call('add_compat_site', { origin: 'https://app.example.com' })).sites), '["https://app.example.com"]');
+    expectErr(await w.call('add_compat_site', { origin: 'not a url' }), -32602);
+    expectErr(await w.call('add_compat_site', { origin: 'javascript:alert(1)' }), -32602);
+    expectErr(await w.call('add_compat_site', { origin: 'https://evil.example' }, DAPP), 4100);
+    expectErr(await w.call('remove_compat_site', { origin: 'https://app.example.com' }, DAPP), 4100);
+    assert.strictEqual((await w.call('get_status')).compatSites.length, 1);
+    assert.strictEqual(JSON.stringify((await w.call('remove_compat_site', { origin: 'https://app.example.com' })).sites), '[]');
   });
 
   console.log('v0.3.5 passphrase & accounts');
@@ -653,6 +665,51 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     assert.strictEqual(JSON.parse(seen.o.body).method, 'eth_chainId');
     for (const bad of ['not json', '{"result":"7000"}', '{"result":123}', '{"error":{"code":-1}}', 'x'.repeat(5000)]) { w2.ctx.fetch = reply(bad); await assert.rejects(() => w2.ctx.probeChainId('https://x.example/'), bad.slice(0, 20)); }
     w2.ctx.fetch = reply('{}', false, 503); await assert.rejects(() => w2.ctx.probeChainId('https://x.example/'), /HTTP 503/);
+  });
+
+  // ---- v1.0.1: unlock-on-demand (OKX-style) --------------------------------------------------------
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  const mkSender = (origin) => ({ id: 'testid', url: origin + '/page', origin, tab: { id: 9, windowId: 1, url: origin + '/page' } });
+  await t('v1.0.1 unlock-on-demand: connect while locked opens the wallet popup, continues after unlock, then asks to connect', async () => {
+    const wu = boot(shared); const site = mkSender('https://unlock.example');
+    await wu.call('lock_wallet'); wu.ctl.autoAnswer = 'approve';
+    const before = wu.ctl.windows.length;
+    const p = wu.dapp('eth_requestAccounts', [], site);
+    await sleepMs(150);
+    assert.ok(wu.ctl.windows.slice(before).some((x) => x.url.includes('popup.html')), 'unlock popup opened');
+    assert.ok((await wu.call('unlock_wallet', { password: 'correct horse' })).ok);
+    const r = await p; assert.ok(r.ok && r.result[0] === HARDHAT0, JSON.stringify(r));
+    assert.ok(wu.ctl.windows.slice(before).some((x) => x.url.includes('approval.html')), 'connect approval followed the unlock');
+  });
+  await t('v1.0.1 unlock-on-demand: closing the unlock window rejects (4100) and the same origin cannot reopen it for 30 s', async () => {
+    const wu = boot(shared); const site = mkSender('https://nag.example');
+    await wu.call('lock_wallet'); const n = wu.ctl.windows.length;
+    const p = wu.dapp('eth_requestAccounts', [], site);
+    await sleepMs(100); const win = wu.ctl.windows[n]; assert.ok(win && win.url.includes('popup.html'));
+    wu.closeWindow(win.id);
+    expectErr(await p, 4100);
+    const n2 = wu.ctl.windows.length;
+    expectErr(await wu.dapp('eth_requestAccounts', [], site), 4100);
+    assert.strictEqual(wu.ctl.windows.length, n2, 'no second window inside the cooldown');
+  });
+  await t('v1.0.1 unlock-on-demand: signing from a site that is NOT connected opens no UI while locked', async () => {
+    const wu = boot(shared); const site = mkSender('https://stranger.example');
+    await wu.call('lock_wallet'); const n = wu.ctl.windows.length;
+    expectErr(await wu.dapp('personal_sign', ['0x68656c6c6f', HARDHAT0], site), 4100);
+    assert.strictEqual(wu.ctl.windows.length, n);
+  });
+  await t('v1.0.3 unlock gating: mc/solana action from unconnected origin opens no UI while locked', async () => {
+    const wu = boot(shared); const site = mkSender('https://mcstranger.example');
+    await wu.call('lock_wallet'); const n = wu.ctl.windows.length;
+    expectErr(await wu.dapp('mc:sui:signMessage', [{ message: 'hi' }], site), 4100);
+    expectErr(await wu.dapp('solana:signMessage', [{ message: 'aGk=' }], site), 4100);
+    assert.strictEqual(wu.ctl.windows.length, n, 'no unlock popup for unconnected mc/solana actions');
+  });
+  await t('v1.0.1 unlock-on-demand: passive polls (eth_accounts / eth_chainId) never open a window', async () => {
+    const wu = boot(shared); const site = mkSender('https://poll.example');
+    await wu.call('lock_wallet'); const n = wu.ctl.windows.length;
+    await wu.dapp('eth_accounts', [], site); await wu.dapp('eth_chainId', [], site);
+    assert.strictEqual(wu.ctl.windows.length, n);
   });
 
   console.log('\n' + passed + ' passed, ' + failed + ' failed');

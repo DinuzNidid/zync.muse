@@ -1,5 +1,5 @@
 // Injected into the page (MAIN world) — the EIP-1193 provider dApps talk to.
-// zync Wallet v0.3.6. Registered as a MAIN-world content script in manifest.json
+// zync Wallet v1.0.3. Registered as a MAIN-world content script in manifest.json
 // (no <script> tag, no web_accessible_resources, works under strict page CSP).
 // Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
 // Talks to content.js only via window.postMessage, channel DWIF_WALLET_BRIDGE.
@@ -25,8 +25,14 @@
 //   document_start on every navigation; this script also re-announces on
 //   `eip6963:requestProvider` and on `popstate`/`hashchange`.
 // - OKX exposes chain-specific sub-providers under `window.okxwallet`
-//   (`.ethereum`, `.solana`, `.bitcoin`, …). We expose `.ethereum` on
-//   `window.dwifWallet` for the same shape; other chains are EVM-only here.
+//   (`.ethereum`, `.solana`, `.bitcoin`, …). We expose the same shapes on
+//   `window.zyncWallet` (always) and, in takeover mode, `window.okxwallet`
+//   is the EVM provider itself (kept: existing dApps/tests rely on that),
+//   so `window.okxwallet.<chain>` resolves to the same sub-provider objects.
+//   The grouping object is also available as `window.zyncWallet.okxwallet`.
+//   Solana's sub-provider carries `isOkxWallet: true` (OKX shape); the EVM
+//   provider's OKX/MetaMask flags stay takeover-only, and zync identity
+//   (isDwifWallet / isZyncWallet, EIP-6963 name + rdns) is untouched.
 (function () {
   if (window.ethereum && window.ethereum.isDwifWallet) return;
 
@@ -53,7 +59,7 @@
     }
   });
 
-  // Wallet events pushed by content.js (chainChanged / accountsChanged / connect).
+  // Wallet events pushed by content.js (chainChanged / accountsChanged / connect / disconnect).
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
     const data = event.data;
@@ -63,6 +69,11 @@
       provider.networkVersion = String(parseInt(data.data, 16));
     } else if (data.event === 'accountsChanged' && Array.isArray(data.data)) {
       provider.selectedAddress = data.data[0] || null;
+    } else if (data.event === 'disconnect') {
+      // v1.0.2: EIP-1193 disconnect (revoke / lock). The EVM provider clears its
+      // selected address; the chain providers clear theirs too (pageDisconnect, below).
+      provider.selectedAddress = null;
+      if (typeof pageDisconnect === 'function') pageDisconnect(data.data);
     }
     emit(data.event, data.data);
   });
@@ -84,10 +95,9 @@
     // OKX-style detection flag: dApps that check isMetaMask (OpenSea, etc.)
     // will treat this injected provider as a usable browser wallet.
     // isDwifWallet is the true identifier; isMetaMask is for compatibility.
-    isMetaMask: true, // true only in "takeover" mode (default); see applyMode()
-    // OKX-compat detection flags, takeover only (see applyMode). Honest
-    // identity stays isDwifWallet + EIP-6963 name/rdns; these only let
-    // dApps that probe for OKX find a usable injected provider.
+    isMetaMask: true, // v1.0.3 OKX compat default; identity switch can set zync-native (coexist)
+    // OKX-compat detection flags: true by default (v1.0.3, zync choice). Identity switch
+    // (global or per site) can select zync-native, clearing them via applyMode.
     isOKExWallet: true,
     isOkxWallet: true,
     isConnected: () => true,
@@ -141,9 +151,9 @@
 
   // EIP-6963 provider discovery (like OKX: rdns com.okex.wallet)
   const EIP6963_INFO = {
-    uuid: 'zync-wallet-v1.0.0',
+    uuid: '7c3aed00-5a1e-4c0d-9b2e-1f6d5a9c0e11', // EIP-6963 requires a UUIDv4 (v1.0.1)
     name: 'zync Wallet',
-    icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="%237c3aed"/><text x="50" y="62" font-size="48" text-anchor="middle" fill="white" font-family="sans-serif">z</text></svg>',
+    icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0NSIgZmlsbD0iIzdjM2FlZCIvPjx0ZXh0IHg9IjUwIiB5PSI2MiIgZm9udC1zaXplPSI0OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIj56PC90ZXh0Pjwvc3ZnPg==', // base64 data URI (wallet-standard WalletIcon + EIP-6963)
     rdns: 'com.zync.wallet'
   };
   function announceProvider() {
@@ -151,22 +161,26 @@
       window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: { info: EIP6963_INFO, provider } }));
     } catch (e) {}
   }
-  window.addEventListener('eip6963:requestProvider', announceProvider);
+  function reannounce() { assertOkxAlias(); announceProvider(); }
+  window.addEventListener('eip6963:requestProvider', reannounce);
   // Re-announce on SPA route changes, like OKX re-injecting after navigation.
-  window.addEventListener('popstate', announceProvider);
-  window.addEventListener('hashchange', announceProvider);
+  window.addEventListener('popstate', reannounce);
+  window.addEventListener('hashchange', reannounce);
 
   // ---- window.ethereum handling: compatibility modes (v0.3.5) ---------------------------------
-  // takeover (default, OKX-style): window.ethereum = this provider, isMetaMask: true, the previous
+  // coexist (optional, "zync-native"): zync identity only — no OKX/MetaMask flags, no window.okxwallet.
+  //   Takes window.ethereum only if nobody else did.
+  // takeover (DEFAULT v1.0.3 "OKX/MetaMask compat", switchable global/per site): window.ethereum = this provider, isMetaMask: true, the previous
   //   provider stays reachable through .providers.
-  // coexist: this provider only takes window.ethereum if nobody else did; isMetaMask is false;
-  //   a previous provider is left in place and this one is added to its .providers list.
+  //   (coexist detail: a previous provider is left in place and this one is added to its .providers list.)
   // eip6963: window.ethereum is never touched; dApps find the wallet via EIP-6963 only.
-  // The default (takeover) is installed synchronously so dApps that read window.ethereum at load
+  // The default (takeover / OKX compat) is installed synchronously so dApps that read window.ethereum at load
   // keep working; the saved mode arrives from content.js a moment later and re-applies. Switching
   // to a different mode in the popup applies live; reload open dApp tabs to be sure.
   const prior = (window.ethereum && !window.ethereum.isDwifWallet) ? window.ethereum : null;
   let addedToPrior = false;
+  let currentMode = null;
+  let booted = false;
   function listIn(p) { return Array.isArray(p && p.providers) ? p.providers : null; }
   function leavePrior() {
     if (prior && addedToPrior) {
@@ -174,15 +188,28 @@
       addedToPrior = false;
     }
   }
+  // OKX-compatible alias (takeover only). Never overwrites a real OKX provider; re-asserted after
+  // SPA navigation / provider re-requests in case a page script cleared it. zync identity is kept
+  // (isDwifWallet / isZyncWallet, EIP-6963 name + rdns com.zync.wallet are untouched).
+  function isOurs(p) { return !!p && (p === provider || p.isDwifWallet === true); }
+  function assertOkxAlias() {
+    if (currentMode !== 'takeover') return;
+    provider.isOKExWallet = true; provider.isOkxWallet = true;
+    if (!window.okxwallet || isOurs(window.okxwallet)) {
+      if (window.okxwallet !== provider) window.okxwallet = provider;
+    }
+  }
   function applyMode(mode) {
     if (mode !== 'takeover' && mode !== 'coexist' && mode !== 'eip6963') return;
+    const was = currentMode;
     provider.isMetaMask = (mode === 'takeover');
     provider.isOKExWallet = (mode === 'takeover');
     provider.isOkxWallet = (mode === 'takeover');
     if (mode === 'takeover') {
       // OKX-style alias so dApps probing window.okxwallet detect us.
       // Never overwrite a real OKX provider.
-      if (!window.okxwallet || window.okxwallet === provider) window.okxwallet = provider;
+      currentMode = 'takeover';
+      assertOkxAlias();
       if (prior) {
         const l = listIn(prior) || (prior.providers = [prior]);
         if (!l.includes(provider)) { l.push(provider); addedToPrior = true; }
@@ -208,19 +235,24 @@
       else if (window.ethereum === provider) { try { delete window.ethereum; } catch (e) { window.ethereum = undefined; } }
     }
     currentMode = mode;
+    if (booted && mode === 'takeover' && was !== 'takeover') {
+      // Per-site compat arrives just after load: tell dApps the OKX/MetaMask-style provider is now there.
+      try { window.dispatchEvent(new Event('ethereum#initialized')); window.dispatchEvent(new Event('okxwallet#initialized')); } catch (e) {}
+      announceProvider();
+    }
   }
-  let currentMode = null;
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
     const data = event.data;
     if (data && data.channel === 'DWIF_WALLET_CONFIG' && data.mode !== currentMode) applyMode(data.mode);
   });
-  applyMode('takeover');
+  applyMode('takeover'); // v1.0.3 OKX default; content.js pushes saved/per-site identity switch
   window.dwifWallet = provider;
     window.zyncWallet = provider;
   window.dwifwallet = provider;
   window.dispatchEvent(new Event('ethereum#initialized'));
   announceProvider();
+  booted = true;
   // Sync chainId from background on load (MetaMask/OKX/Bitget/Trust all
   // report the live chain, not a hardcoded default). If the wallet is
   // locked this just fails silently and the default stays.
@@ -246,17 +278,21 @@
   function solEmit(ev, data) { (solListeners[ev] || []).forEach((f) => { try { f(data); } catch (e) {} }); }
   async function solConnect(cluster) {
     const r = await request('solana:connect', [{ cluster: cluster || 'devnet' }]);
-    solAccount = { address: r.address, publicKey: b58decode(r.address), chains: ['solana:devnet', 'solana:mainnet'], features: ['solana:signMessage', 'solana:signTransaction', 'solana:signAndSendTransaction'] };
+    solAccount = { address: r.address, publicKey: b58decode(r.address), chains: ['solana:devnet', 'solana:testnet', 'solana:mainnet'], features: ['solana:signMessage', 'solana:signTransaction', 'solana:signAndSendTransaction'] };
     solanaProvider.publicKey = { toString: () => r.address, toBytes: () => solAccount.publicKey, toBase58: () => r.address };
     solanaProvider.isConnected = true;
     solEmit('connect', solanaProvider.publicKey);
+    solEmit('change', { accounts: [solAccount] });
     return solAccount;
   }
   const solanaProvider = {
     isZyncWallet: true, isDwifWallet: true, isPhantom: false,
+    // v1.0.2: OKX shape — OKX Wallet's Solana provider reports isOkxWallet: true.
+    // Additive only: zync identity flags above are untouched.
+    isOkxWallet: true,
     publicKey: null, isConnected: false,
     connect: async (opts) => { const a = await solConnect(opts && opts.cluster); return { publicKey: solanaProvider.publicKey }; },
-    disconnect: async () => { solAccount = null; solanaProvider.publicKey = null; solanaProvider.isConnected = false; solEmit('disconnect'); },
+    disconnect: async () => { solAccount = null; solanaProvider.publicKey = null; solanaProvider.isConnected = false; solEmit('disconnect'); solEmit('change', { accounts: [] }); },
     signMessage: async (message) => {
       const r = await request('solana:signMessage', [{ message: b64enc(message) }]);
       return { signature: b64dec(r.signature), publicKey: solanaProvider.publicKey };
@@ -279,7 +315,7 @@
   const solWallet = {
     version: '1.0.0', name: 'zync Wallet',
     icon: EIP6963_INFO.icon,
-    chains: ['solana:devnet', 'solana:mainnet'],
+    chains: ['solana:devnet', 'solana:testnet', 'solana:mainnet'],
     get accounts() { return solAccount ? [solAccount] : []; },
     features: {
       'standard:connect': { version: '1.0.0', connect: async () => ({ accounts: [await solConnect('devnet')] }) },
@@ -290,9 +326,187 @@
       'solana:signAndSendTransaction': { version: '1.0.0', supportedTransactionVersions: ['legacy', 0], signAndSendTransaction: async ({ transaction, chain }) => { const r = await request('solana:signAndSendTransaction', [{ transaction: b64enc(transaction), chain }]); return [{ signature: b58decode(r.signature) }]; } }
     }
   };
-  function registerSolWallet() {
-    try { window.dispatchEvent(new CustomEvent('wallet-standard:register-wallet', { detail: { register: (cb) => cb(solWallet) } })); } catch (e) {}
+  // wallet-standard (v1.0.1 fix): the register-wallet event's `detail` MUST be a callback `(api) => api.register(wallet)`,
+  // and `wallet-standard:app-ready` carries the app's `api` in `detail`. v1.0.0 sent `{register}` instead, so real
+  // wallet-standard apps (Solana wallet-adapter, Sui dApp Kit, Jupiter, ...) threw "callback is not a function" and never saw us.
+  const stdWallets = [];
+  function registerStdWallet(wallet) {
+    stdWallets.push(wallet);
+    const callback = (api) => { try { api.register(wallet); } catch (e) {} };
+    try { window.dispatchEvent(new CustomEvent('wallet-standard:register-wallet', { detail: callback })); } catch (e) {}
   }
-  window.addEventListener('wallet-standard:app-ready', registerSolWallet);
-  registerSolWallet();
+  window.addEventListener('wallet-standard:app-ready', (event) => {
+    const api = event && event.detail;
+    if (!api || typeof api.register !== 'function') return;
+    for (const w of stdWallets) { try { api.register(w); } catch (e) {} }
+  });
+  registerStdWallet(solWallet);
+
+  // ---- Sui / Aptos / TRON / NEAR / Bitcoin (v1.0.0) --------------------------------------------
+  // zync-shaped providers under window.zyncWallet.<chain> (no impersonation of Phantom/Petra/
+  // TronLink/UniSat globals; in per-site compat mode the whole provider object is okxwallet, so
+  // okxwallet.sui / .aptos / .tronLink / .bitcoin / .near resolve too). Sui also registers via
+  // wallet-standard. Every connect, network switch, signature and send opens its own approval
+  // window; networks default to testnet/devnet.
+  // Not implemented (v1.0.2): Sui signAndExecuteTransaction (signing only — nothing is
+  // broadcast), Bitcoin signPsbt/pushPsbt (4200), TRON contract calls (4200).
+  // Implemented in v1.0.2: Sui/Aptos transaction signing, Bitcoin BIP-322 message
+  // signing, NEAR NEP-413, EIP-1193 `disconnect`, OKX sub-provider shapes.
+  const mcReq = (fam, op, p) => request('mc:' + fam + ':' + op, [p || {}]);
+  const toHex = (u) => Array.from(u, (x) => x.toString(16).padStart(2, '0')).join('');
+  function fmtUnits(v, dec) { const s = BigInt(v).toString().padStart(dec + 1, '0'); const w = s.slice(0, s.length - dec), f = s.slice(s.length - dec).replace(/0+$/, ''); return f ? w + '.' + f : w; }
+  function famProvider(fam) {
+    const L = {};
+    const emit = (ev, d) => (L[ev] || []).forEach((f) => { try { f(d); } catch (e) {} });
+    const P = {
+      isZyncWallet: true, isDwifWallet: true, family: fam, address: null, publicKey: null, network: null, isConnected: false,
+      on: (ev, fn) => { (L[ev] = L[ev] || []).push(fn); return P; },
+      off: (ev, fn) => { if (L[ev]) L[ev] = L[ev].filter((f) => f !== fn); return P; },
+      removeListener: (ev, fn) => P.off(ev, fn),
+      _apply(r) { const was = P.address; P.address = r.address; P.publicKey = r.publicKey; P.network = r.network; P.isConnected = true; if (was !== r.address) emit('accountsChanged', [r.address]); return r; },
+      // v1.0.2: called when the page receives an EIP-1193 `disconnect` (revoke / lock).
+      // Clears local state and re-emits `disconnect` (+ accountsChanged []) to this
+      // family's listeners; the wallet-standard wrappers clear theirs in pageDisconnect.
+      _disconnectLocal(err) { P.address = null; P.publicKey = null; P.isConnected = false; emit('disconnect', err || { code: 4900, message: 'Provider disconnected' }); emit('accountsChanged', []); },
+      connect: async (network) => P._apply(await mcReq(fam, 'connect', { network })),
+      disconnect: async () => { await mcReq(fam, 'disconnect'); P.address = null; P.publicKey = null; P.isConnected = false; emit('disconnect'); emit('accountsChanged', []); },
+      getAccounts: async () => { const a = await mcReq(fam, 'accounts'); if (a.length) P._apply(a[0]); return a.map((x) => x.address); },
+      getNetwork: async () => (await mcReq(fam, 'network')).network,
+      switchNetwork: async (network) => { const r = await mcReq(fam, 'switchNetwork', { network }); P.network = r.network; emit('networkChanged', r.network); emit('chainChanged', r.chainId); return r.network; },
+      signMessage: async (message) => {
+        const isObj = message && typeof message === 'object' && !(message instanceof Uint8Array);
+        const m = isObj ? message.message : message;
+        const bytes = m instanceof Uint8Array;
+        return mcReq(fam, 'signMessage', Object.assign({}, isObj ? message : {}, { message: bytes ? b64enc(m) : String(m), encoding: bytes ? 'base64' : 'utf8' }));
+      },
+      sendNative: async (to, amount) => mcReq(fam, 'sendNative', { to, amount: String(amount) })
+    };
+    return P;
+  }
+  const zSui = famProvider('sui'), zAptos = famProvider('aptos'), zTron = famProvider('tron'), zNear = famProvider('near'), zBtc = famProvider('bitcoin');
+  // Aptos: Petra-style shape (connect/account/network/signMessage) — AIP-62 transaction features are not offered.
+  zAptos.account = async () => { const a = await mcReq('aptos', 'accounts'); if (!a.length) throw Object.assign(new Error('Not connected'), { code: 4100 }); return { address: a[0].address, publicKey: '0x' + toHex(b64dec(a[0].publicKey)) }; };
+  zAptos.network = async () => ({ testnet: 'Testnet', devnet: 'Devnet', mainnet: 'Mainnet' }[await zAptos.getNetwork()]);
+  const aptosSign = zAptos.signMessage;
+  zAptos.signMessage = async (o) => { const r = await aptosSign(o); return { prefix: 'APTOS', fullMessage: r.fullMessage, message: r.message, nonce: String(o && o.nonce !== undefined ? o.nonce : ''), signature: toHex(b64dec(r.signature)) }; };
+  // v1.0.2: Aptos transaction signing (Petra-style). Input: BCS RawTransaction bytes
+  // (Uint8Array), a 0x-hex string, a base64 string, or { transaction | rawTransaction }.
+  // Returns { signature: '0x…', publicKey: '0x…', authenticator } — the signature is over
+  // SHA3-256("APTOS::RawTransaction") || BCS bytes (Aptos spec); signing only, no broadcast.
+  zAptos.signTransaction = async (input) => {
+    let tx = input && typeof input === 'object' && !(input instanceof Uint8Array) ? (input.transaction !== undefined ? input.transaction : input.rawTransaction) : input;
+    const p = {};
+    if (tx instanceof Uint8Array) p.transaction = b64enc(tx);
+    else if (typeof tx === 'string' && tx.startsWith('0x')) p.rawTransaction = tx;
+    else if (typeof tx === 'string') p.transaction = tx;
+    else throw Object.assign(new Error('signTransaction needs BCS transaction bytes (Uint8Array, 0x hex or base64).'), { code: -32602 });
+    return mcReq('aptos', 'signTransaction', p);
+  };
+  // NEAR: NEP-413 as an explicit method next to the legacy raw signMessage (kept working).
+  // signMessage({ message, recipient, nonce?, callbackUrl? }) also routes to NEP-413 in background.
+  zNear.signNep413 = async (o) => mcReq('near', 'signMessage', Object.assign({}, o || {}, { recipient: o && o.recipient }));
+  // Bitcoin: UniSat-style method names on OUR object (not window.unisat). Signing is not offered (BIP-322 missing).
+  zBtc.requestAccounts = async () => [(await zBtc.connect()).address];
+  zBtc.getPublicKey = async () => toHex(b64dec((await mcReq('bitcoin', 'accounts'))[0].publicKey));
+  zBtc.getNetwork = async () => ((await mcReq('bitcoin', 'network')).mainnet ? 'livenet' : 'testnet');
+  zBtc.sendBitcoin = async (to, satoshis) => (await mcReq('bitcoin', 'sendNative', { to, amount: fmtUnits(satoshis, 8) })).txid;
+  // v1.0.2: Bitcoin BIP-322 message signing (UniSat-style: returns the signature string).
+  const btcSignMsg = zBtc.signMessage;
+  zBtc.signMessage = async (message) => { const r = await btcSignMsg(message); return r.signature; };
+  zBtc.getBalance = async () => { const r = await mcReq('bitcoin', 'balance'); return { confirmed: Number(r.confirmed !== undefined ? r.confirmed : r.raw), unconfirmed: Number(r.unconfirmed || 0), total: Number(r.raw) }; };
+  const btcUnsupported = (m) => { const e = new Error(m); e.code = 4200; return e; };
+  zBtc.signPsbt = async () => { throw btcUnsupported('signPsbt is not supported by zync Wallet yet (BIP-322 message signing is supported).'); };
+  zBtc.pushPsbt = async () => { throw btcUnsupported('pushPsbt is not supported by zync Wallet yet.'); };
+  // TRON: TIP-1193-style request(); zync-shaped (not window.tronLink / TronWeb).
+  zTron.request = async ({ method }) => {
+    if (method === 'tron_requestAccounts') return [(await zTron.connect()).address];
+    if (method === 'tron_accounts') return zTron.getAccounts();
+    throw Object.assign(new Error('Unsupported TRON method: ' + String(method)), { code: 4200 });
+  };
+  // v1.0.2: OKX-shaped tronWeb surface on the same object (additive; request() above is kept).
+  // tronWeb.ready / defaultAddress track the connection; trx.sign signs a message string
+  // (TRON signed-message prefix) — signing a TRON *transaction object* is not supported (4200);
+  // contract calls are not supported (4200).
+  Object.defineProperty(zTron, 'ready', { get: () => zTron.isConnected, configurable: true });
+  Object.defineProperty(zTron, 'defaultAddress', { get: () => zTron.address ? { base58: zTron.address, hex: '0x' + toHex(b58decode(zTron.address).slice(0, 21)) } : { base58: false, hex: false }, configurable: true });
+  zTron.tronWeb = {
+    get ready() { return zTron.isConnected; },
+    get defaultAddress() { return zTron.defaultAddress; },
+    trx: {
+      sign: async (tx) => {
+        if (typeof tx === 'string') { const r = await mcReq('tron', 'signMessage', { message: tx, encoding: 'utf8' }); return '0x' + r.signature; }
+        throw Object.assign(new Error('TRON transaction-object signing is not supported by zync Wallet yet (message signing is supported).'), { code: 4200 });
+      },
+      getBalance: async () => { const r = await mcReq('tron', 'balance'); return Number(r.raw); } // sun
+    },
+    contract: () => { throw Object.assign(new Error('TRON contract calls are not supported by zync Wallet yet.'), { code: 4200 }); }
+  };
+  // v1.0.2: Sui transaction signing. Input: BCS TransactionData bytes (Uint8Array),
+  // a base64 string, a 0x-hex string, or { transactionBlockBytes }. Returns
+  // { signature, transactionBlockBytes } — signing only, nothing is executed/broadcast.
+  zSui.signTransaction = async (input) => {
+    let tx = input && typeof input === 'object' && !(input instanceof Uint8Array) ? (input.transactionBlockBytes !== undefined ? input.transactionBlockBytes : input.transaction) : input;
+    let b64tx;
+    if (tx instanceof Uint8Array) b64tx = b64enc(tx);
+    else if (typeof tx === 'string' && tx.startsWith('0x')) b64tx = b64enc(Uint8Array.from(tx.slice(2).match(/../g).map((h) => parseInt(h, 16))));
+    else if (typeof tx === 'string') b64tx = tx;
+    else throw Object.assign(new Error('signTransaction needs BCS transaction bytes (Uint8Array, 0x hex or base64).'), { code: -32602 });
+    return mcReq('sui', 'signTransaction', { transactionBlockBytes: b64tx });
+  };
+  provider.sui = zSui; provider.aptos = zAptos; provider.tron = zTron; provider.tronLink = zTron; provider.near = zNear; provider.bitcoin = zBtc;
+  // v1.0.2: page-level disconnect (EIP-1193 `disconnect` from content.js, e.g. revoke /
+  // lock). Clears every chain provider's local state and re-emits `disconnect` on each,
+  // so Solana / Sui / Aptos / TRON / NEAR / Bitcoin listeners hear it too — the same
+  // ProviderRpcError (code 4900) the EVM provider emits. (Function declaration: hoisted,
+  // so the DWIF_WALLET_EVENT handler registered earlier can call it.)
+  function pageDisconnect(err) {
+    const e = err || { code: 4900, message: 'Provider disconnected' };
+    solAccount = null; solanaProvider.publicKey = null; solanaProvider.isConnected = false; solEmit('disconnect', e); solEmit('change', { accounts: [] });
+    for (const P of [zSui, zAptos, zTron, zNear, zBtc]) P._disconnectLocal(e);
+    suiAcct = null; suiEmit('change', { accounts: [] }); suiEmit('disconnect', e);
+    aptosAcct = null; aptosEmit('change', { accounts: [] }); aptosEmit('disconnect', e);
+  }
+  // v1.0.2: OKX sub-provider surface (same objects as window.zyncWallet.<chain>).
+  // Always present under window.zyncWallet.okxwallet; in takeover mode window.okxwallet
+  // is the EVM provider itself (existing behaviour, kept), so its .<chain> properties
+  // resolve to these same objects. Never overwrites a real OKX install (takeover alias
+  // logic above only installs it when window.okxwallet is absent or already ours).
+  const okxWallet = { ethereum: provider, solana: solanaProvider, bitcoin: zBtc, sui: zSui, aptos: zAptos, tronLink: zTron };
+  provider.okxwallet = okxWallet;
+  // Sui wallet-standard (connect + personal-message signing + v1.0.2 transaction signing).
+  let suiAcct = null; const suiL = {};
+  const suiEmit = (ev, d) => (suiL[ev] || []).forEach((f) => { try { f(d); } catch (e) {} });
+  const SUI_CHAINS = ['sui:devnet', 'sui:testnet', 'sui:mainnet'];
+  async function suiConnect() { const r = await zSui.connect(); suiAcct = { address: r.address, publicKey: b64dec(r.publicKey), chains: SUI_CHAINS, features: ['sui:signPersonalMessage', 'sui:signTransaction'], label: 'zync' }; suiEmit('change', { accounts: [suiAcct] }); return suiAcct; }
+  const suiWallet = {
+    version: '1.0.0', name: 'zync Wallet', icon: EIP6963_INFO.icon, chains: SUI_CHAINS,
+    get accounts() { return suiAcct ? [suiAcct] : []; },
+    features: {
+      'standard:connect': { version: '1.0.0', connect: async () => ({ accounts: [await suiConnect()] }) },
+      'standard:disconnect': { version: '1.0.0', disconnect: async () => { await zSui.disconnect(); suiAcct = null; suiEmit('change', { accounts: [] }); } },
+      'standard:events': { version: '1.0.0', on: (ev, fn) => { (suiL[ev] = suiL[ev] || []).push(fn); return () => { suiL[ev] = (suiL[ev] || []).filter((f) => f !== fn); }; } },
+      'sui:signPersonalMessage': { version: '1.1.0', signPersonalMessage: async ({ message }) => { const mb = message instanceof Uint8Array ? message : new TextEncoder().encode(String(message)); const r = await zSui.signMessage(mb); return { bytes: b64enc(mb), signature: r.signature }; } },
+      // v1.0.2: Sui transaction signing (signing only — nothing is executed/broadcast).
+      'sui:signTransaction': { version: '1.0.0', signTransaction: async ({ transactionBlockBytes }) => { const r = await zSui.signTransaction(transactionBlockBytes); return { signature: r.signature, transactionBlockBytes: r.transactionBlockBytes }; } }
+    }
+  };
+  registerStdWallet(suiWallet);
+  // Aptos wallet-standard (v1.0.2, additive: the Petra-style zAptos provider above is kept).
+  // AIP-62 signMessage shape + the new signTransaction feature.
+  let aptosAcct = null; const aptosL = {};
+  const aptosEmit = (ev, d) => (aptosL[ev] || []).forEach((f) => { try { f(d); } catch (e) {} });
+  const APTOS_CHAINS = ['aptos:devnet', 'aptos:testnet', 'aptos:mainnet'];
+  async function aptosConnect() { const r = await zAptos.connect(); aptosAcct = { address: r.address, publicKey: b64dec(r.publicKey), chains: APTOS_CHAINS, features: ['aptos:signMessage', 'aptos:signTransaction'], label: 'zync' }; aptosEmit('change', { accounts: [aptosAcct] }); return aptosAcct; }
+  const aptosWallet = {
+    version: '1.0.0', name: 'zync Wallet', icon: EIP6963_INFO.icon, chains: APTOS_CHAINS,
+    get accounts() { return aptosAcct ? [aptosAcct] : []; },
+    features: {
+      'standard:connect': { version: '1.0.0', connect: async () => ({ accounts: [await aptosConnect()] }) },
+      'standard:disconnect': { version: '1.0.0', disconnect: async () => { await zAptos.disconnect(); aptosAcct = null; aptosEmit('change', { accounts: [] }); } },
+      'standard:events': { version: '1.0.0', on: (ev, fn) => { (aptosL[ev] = aptosL[ev] || []).push(fn); return () => { aptosL[ev] = (aptosL[ev] || []).filter((f) => f !== fn); }; } },
+      'aptos:signMessage': { version: '1.0.0', signMessage: async (input) => zAptos.signMessage(input) },
+      'aptos:signTransaction': { version: '1.0.0', signTransaction: async ({ transaction, rawTransaction }) => zAptos.signTransaction(transaction !== undefined ? transaction : rawTransaction) }
+    }
+  };
+  registerStdWallet(aptosWallet);
 })();

@@ -1,8 +1,40 @@
 # zync Wallet — wallet extension + dApp bridge + dApp runner
 
-A Chrome extension wallet like OKX Wallet, built for zync. **v1.0.0 — first stable build: multichain + native-origin auto-detect (default on) + OKX-compatible detection. Testnet-first, mainnet explicit opt-in.** (Audit fixes from the independent v0.3.5 review on top of v0.3.5; see `AUDIT.md`.)
+A Chrome extension wallet like OKX Wallet, built for zync. **v1.0.3 — team v1.0.2 merged additively + identity switch (OKX compat default, zync-native optional global/per-site). Nothing removed/blocked. Testnet-first, mainnet explicit opt-in.** (Audit fixes from the independent v0.3.5 review on top of v0.3.5; see `AUDIT.md`.)
 
 Built by zync.muse · 🔬 zync + 🦞
+
+## What's new in v1.0.3 (additive merge — nothing removed)
+
+- **Identity switch (popup/settings + per-site override):** choose how dApps detect the wallet — **OKX compat (default, zync's choice)**: `isOkxWallet`/`isOKExWallet`/`isMetaMask` flags + `window.okxwallet` alias (never overwriting a real OKX provider), or **zync Wallet native**: own identity only (`isZyncWallet`, EIP-6963 `zync Wallet`/`com.zync.wallet`). Global switch plus two per-site lists: force-OKX sites and force-native sites. zync identity is always kept in both modes.
+- **Team v1.0.2 merged:** non-EVM dApp bridge (`window.zyncWallet.{sui,aptos,tron,near,bitcoin}`), wallet-standard discovery (Solana/Sui/Aptos), EIP-1193 `disconnect` (4900), OKX sub-provider shapes, TRON `tronWeb`, BTC `getBalance`/BIP-322, NEAR NEP-413, Sui/Aptos tx signing (sign only), extra testnets (Solana testnet, TRON Shasta, Sui/Aptos devnet), unlock-on-demand popup.
+- **Fix — iframes:** `all_frames: true` on BOTH inject and content bridge scripts.
+- **Fix — Sui/Aptos blind signing:** Aptos sender decoded and verified = your account or signing is refused; Sui claimed sender verified when supplied; approval carries a blind-signing warning.
+- **Fix — unlock popup gating:** sign/send/switch unlock popup only for already-connected origins (EVM permission, Solana grant, or per-family mc grant); unconnected mc/solana actions get no UI. Connect still prompts.
+- Tests: 75 background, 21 bridge, 15 multichain, 16 auto-detect, 10 popup-UI, 4 wallet-standard = **141, 0 failed**. Not verified in live Chrome this pass.
+- Built by zync.muse · 🔬 zync + 🦞
+
+## What's new in v1.0.2 (additive upgrade — nothing from v1.0.1 removed)
+
+- **New — EIP-1193 `disconnect` event.** When a connected site's accounts go from non-empty to `[]` (permission revoked in the popup, or the wallet locking / auto-locking), the page now gets a `disconnect` event carrying a ProviderRpcError (`code 4900, "Provider disconnected"`), alongside the existing `accountsChanged []`. The EVM provider clears `selectedAddress`; the Solana / Sui / Aptos / TRON / NEAR / Bitcoin providers clear theirs and re-emit `disconnect` to their own listeners too. `chainChanged` / `accountsChanged` / `connect` are unchanged.
+- **New — Sui transaction signing.** `sui:signTransaction` (wallet-standard) and `zyncWallet.sui.signTransaction()` sign BCS `TransactionData` with intent `[0,0,0]` (blake2b-256, ed25519, signature `0x00 || sig || pubkey` base64). Approval-gated; the approval shows the tx-bytes SHA-256, chain and address. Signing only — nothing is executed or broadcast (no `signAndExecuteTransaction` yet).
+- **New — Aptos transaction signing.** `aptos:signTransaction` (wallet-standard) and `zyncWallet.aptos.signTransaction()` (Petra-style, `{ signature, publicKey, authenticator }`). The signing message is `SHA3-256("APTOS::RawTransaction") || BCS(RawTransaction)` — the domain prefix is required by the Aptos spec (verified against the signer-aptos known-answer test). The approval shows the decoded sender + sequence number when available, plus the bytes hash. Signing only, no broadcast. Aptos is also newly registered as a wallet-standard wallet (Solana, Sui, Aptos are now all discoverable).
+- **New — BIP-322 Bitcoin message signing.** `zyncWallet.bitcoin.signMessage()` (UniSat-style, returns the signature string) signs with the BIP-322 "simple" format for P2WPKH (`bc1q`/`tb1q`) addresses: tagged message hash, virtual `to_spend`/`to_sign` transactions, `smp`-prefixed base64 witness stack. Verified against the published BIP-322 vectors (message hash, `toSpend` txid and the `Hello World` signature for `bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l` all match). Messages are 1–4000 chars, approval-gated, and the approval shows the exact message. `sendBitcoin` and everything else is unchanged.
+- **New — NEAR NEP-413.** `zyncWallet.near.signNep413()` and `signMessage({ message, recipient, nonce?, callbackUrl? })` sign the NEP-413 Borsh payload (`tag 2147484061`, message, 32-byte nonce, recipient, optional callback URL), SHA-256, ed25519 — returning `{ signature, publicKey, nonce }` (base64), generating a random 32-byte nonce when the dApp does not supply one. The legacy raw-ed25519 NEAR `signMessage` is kept and still used when no recipient is supplied.
+- **New — OKX sub-provider shapes.** `window.zyncWallet.okxwallet` groups the same sub-provider objects (`ethereum`, `solana`, `bitcoin`, `sui`, `aptos`, `tronLink`); in takeover mode `window.okxwallet` is still the EVM provider itself (existing behaviour, kept), so `window.okxwallet.<chain>` resolves to the same objects. Solana's sub-provider now reports `isOkxWallet: true`; Bitcoin adds UniSat-style `getBalance` (confirmed/unconfirmed/total in sats) and `signPsbt`/`pushPsbt` which throw `4200` (not implemented yet, with a clear message); TRON adds a `tronWeb`-shaped surface (`ready`, `defaultAddress`, `trx.sign` for messages / `trx.getBalance` in sun, `contract()` → `4200`); Sui/Aptos keep their wallet-standard + native shapes. zync identity (`isDwifWallet`/`isZyncWallet`, EIP-6963 name/rdns) is untouched, and a real OKX install is never overwritten.
+- **Still not done:** Sui `signAndExecuteTransaction` (signing only), Bitcoin `signPsbt`/`pushPsbt`, TRON contract calls and TRON transaction-object signing, live-Chrome verification of the loaded extension.
+- Tests: 74 background, 21 bridge, 15 multichain, 16 auto-detect, 10 popup-UI, 4 wallet-standard = 140, 0 failed. Not verified in a live Chrome with the extension loaded.
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+
+## What's new in v1.0.1 (OKX-parity audit patch)
+
+- **Fixed — Solana + Sui wallets were invisible to wallet-standard apps.** `inject.js` dispatched `wallet-standard:register-wallet` with `detail = { register }`; the standard requires `detail` to be a callback `(api) => api.register(wallet)`, and `wallet-standard:app-ready` carries the app's `api`. Real apps (Solana wallet-adapter, Sui dApp Kit, Jupiter, ...) threw `callback is not a function`. Verified with the real `@wallet-standard/app@1.1.0` in Chromium: 0 wallets found before, 2 after.
+- **New — unlock-on-demand popup (OKX-style).** A dApp connect (`eth_requestAccounts`, `wallet_requestPermissions`, `solana:connect`, `mc:*:connect`) while the wallet is locked opens the wallet popup so you can unlock, then continues to the connect approval; the window closes itself after unlock. Sign / send / switch-chain do this too, but only for already-connected sites. Closing the window rejects with 4100 and the same site cannot reopen it for 30 s; one window at a time; 2-minute wait. Passive polls never open UI.
+- **Fixed — dApps inside iframes** now get the provider (`all_frames: true` on both content scripts).
+- **Fixed — EIP-6963** `uuid` is a real UUIDv4; wallet icons are base64 data URIs (wallet-standard `WalletIcon`).
+- **Fixed — Solana** emits wallet-standard `change` events on connect / disconnect.
+- Tests: 74 background, 18 bridge, 8 multichain, 12 auto-detect, 10 popup-UI, 4 wallet-standard. Not verified in a live Chrome with the extension loaded.
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
 
 ## What's new in v1.0.0
 
@@ -10,16 +42,17 @@ First stable/new build release, promoting the v0.5.0 feature set to 1.0.0 — no
 
 - **Multichain:** 31 built-in EVM networks (16 testnets + 15 mainnets) plus custom chains; non-EVM Solana/Sui/Aptos/NEAR/Bitcoin/TRON derived from the same seed, balances for all, native sends Solana/BTC/TRON/NEAR, message signing Solana/Sui/Aptos/NEAR/TRON. Sui/Aptos send not yet; Substrate sr25519 deliberately excluded (use Nova Wallet).
 - **Native-origin auto-detect (DEFAULT ON):** per-site origin memory of approved chain + account; remembered/hinted testnet restores automatically on connect, mainnet/custom only suggested inside the connect approval — popup asks to switch, never silent. Manual popup switch always wins; passive polls never switch; Settings toggle off forgets site memory.
-- **OKX-compatible detection:** `isOKExWallet`/`isOkxWallet` flags + `window.okxwallet` alias in takeover mode only, never overwriting a real OKX provider, honest zync identity kept (`com.zync.wallet` EIP-6963, `isZyncWallet`). Solana wallet-standard + `window.solana` (devnet default, mainnet approval-gated).
+- **zync-native by default, OKX-compatible on demand:** out of the box the wallet reports only its own identity (`isZyncWallet`, EIP-6963 `zync Wallet` / `com.zync.wallet`) — no `isOkxWallet`/`isOKExWallet`/`isMetaMask` flags and no `window.okxwallet`; it takes `window.ethereum` only if no other wallet did. The popup's **OKX/MetaMask compat** mode (global, or **per site** via the compat-sites list) adds those flags + the `window.okxwallet` alias for OKX/MetaMask-only dApps, never overwriting a real OKX provider; the alias is re-asserted on `eip6963:requestProvider` / `popstate` / `hashchange`, and `ethereum#initialized` + `okxwallet#initialized` fire when compat is applied. Solana wallet-standard + `window.solana` (devnet default, mainnet approval-gated).
 - **Security core preserved:** AES-GCM + PBKDF2-600k vault, per-request approval for every sign/send, permit/unlimited warnings, testnet-first, mainnet REAL VALUE warning.
-- Tests: 69 background + 11 bridge + 10 popup + 8 multichain + 8 auto-detect = 106, 0 failed. Test keys only; no real seed imported, nothing funded.
+- Tests: 70 background + 18 bridge + 10 popup + 8 multichain + 12 auto-detect = 118, 0 failed. Test keys only; no real seed imported, nothing funded.
 
 ## What's new in v0.5.0
 
 - **Multichain (`multichain.js`, no new dependencies):** EVM expanded to 31 built-in networks (16 testnets incl. Hoodi/Linea/Scroll/zkSync/Mantle/Fuji/Monad/Chiado + 15 mainnets) plus custom chains. Non-EVM derived from the same seed: Solana `m/44'/501'/i'/0'`, Sui `m/44'/784'/i'/0'/0'`, Aptos `m/44'/637'/i'/0'/0'`, NEAR `m/44'/397'/i'` (SLIP-0010 ed25519, WebCrypto signing, Chrome 137+), Bitcoin BIP-84 `m/84'/0|1'/0'/0/i` (P2WPKH bc1q/tb1q), TRON `m/44'/195'/0'/0/i`. Balances for all; native sends for Solana/BTC/TRON/NEAR (devnet/testnet + mainnet gated by REAL VALUE approval); message signing for Solana/Sui/Aptos/NEAR/TRON. Sui/Aptos send not yet (PTB/BCS — address/balance/sign only). Substrate sr25519 deliberately not included (use Nova Wallet; an ed25519 lookalike would be a fund-loss trap).
 - **Native-origin auto-detect (DEFAULT ON):** per-site origin memory of approved chain + account. On connect, remembered/hinted **testnet** restores automatically; remembered/hinted **mainnet/custom** is only suggested inside the connect approval — never switched silently. Site chain hint via `eth_requestAccounts([{chainId}])`; unknown chains point to `wallet_addEthereumChain` (approval + RPC probe). Manual popup chain/account switch always wins over site memory. Passive page-load polls never switch. Toggle in Settings; turning off forgets site memory.
-- **Auto-detect surfaces:** EIP-6963 (`com.zync.wallet`), OKX-compatible flags/`window.okxwallet` (takeover only), Solana wallet-standard registration + `window.solana` (only if free, devnet default, mainnet approval-gated), `provider.solana` sub-provider.
-- Derivation audited against BIP-84 spec vector, BLAKE2b/SHA3-256 vectors, signature recovery checks. Tests: 69 background + 11 bridge + 10 popup + 8 multichain + 8 auto-detect, 0 failed. Test keys only; no real seed imported, nothing funded.
+- **Auto-detect surfaces:** EIP-6963 (`com.zync.wallet`), OKX-compatible flags/`window.okxwallet` (compat mode / allowlisted sites only), Solana wallet-standard registration + `window.solana` (only if free, devnet default, mainnet approval-gated), `provider.solana` sub-provider.
+- **Non-EVM dApp bridge (patch 3):** `window.zyncWallet.{sui,aptos,tron,near,bitcoin}` + Sui wallet-standard, alongside Solana (wallet-standard, `window.solana` if free). Per-origin, per-family grants with a chosen network across mainnet/testnet/devnet (Solana devnet/testnet/mainnet, TRON Nile/Shasta/mainnet, Sui + Aptos devnet/testnet/mainnet, NEAR + Bitcoin testnet/mainnet). Connect, **every network change**, message signing and native sends each open an approval window; mainnet is flagged REAL VALUE; revoke / Forget clears the grants. Not implemented: Sui/Aptos tx (BCS) signing, Bitcoin message signing (BIP-322), NEAR NEP-413, EIP-1193 `disconnect` event, byte-exact OKX sub-provider shapes.
+- Derivation audited against BIP-84 spec vector, BLAKE2b/SHA3-256 vectors, signature recovery checks. Tests: 70 background + 18 bridge + 10 popup + 8 multichain + 12 auto-detect, 0 failed. Test keys only; no real seed imported, nothing funded.
 
 ## What's new in v0.3.8
 
@@ -67,7 +100,8 @@ Fixes the four minor items from the independent audit of v0.3.5 plus three cosme
 ## What's new in v0.3.3
 
 - **dApp compatibility mode** (popup → "dApp compatibility"), because the `window.ethereum` takeover overrode other wallets:
-  - *Takeover* (default, unchanged behaviour): `window.ethereum` + `isMetaMask: true`, previous wallet stays in `.providers`.
+  - *(Historical note: since v1.0.0 the default is zync-native `coexist`; `takeover` is the opt-in OKX/MetaMask compat mode, global or per site.)*
+  - *Takeover* (the v0.3.3 default; now opt-in): `window.ethereum` + `isMetaMask: true`, previous wallet stays in `.providers`.
   - *Coexist*: only takes `window.ethereum` if nobody else did; `isMetaMask: false`; another wallet is left in place.
   - *EIP-6963 only*: never touches `window.ethereum`; wagmi / RainbowKit / OpenSea still list the wallet by name.
   - The default is installed synchronously (so MetaMask-only dApps keep working) and the saved mode is applied a moment later; reload open dApp tabs after changing it. In *Coexist* / *EIP-6963* a dApp that reads `window.ethereum` in the first milliseconds of page load may briefly see this wallet.
@@ -102,9 +136,9 @@ Full findings and rationale: [`AUDIT.md`](AUDIT.md). Highlights:
 ## OKX Wallet learnings (v0.3.0)
 
 OKX Wallet extension connects and signs on dApp browsers like this, and we copy it:
-- It injects `window.okxwallet` as the EVM provider itself, and overrides `window.ethereum` with the same provider, setting `isMetaMask: true` on it — so dApps that only look for MetaMask (OpenSea's "MetaMask" button included) detect it. We do the same: `window.dwifWallet` / `window.ethereum`, `isDwifWallet: true` (true identifier) + `isMetaMask: true` (detection compatibility only).
+- It injects `window.okxwallet` as the EVM provider itself, and overrides `window.ethereum` with the same provider, setting `isMetaMask: true` on it — so dApps that only look for MetaMask (OpenSea's "MetaMask" button included) detect it. In zync-native mode (the v1.0.0 default) we report only `isDwifWallet`/`isZyncWallet`; `isMetaMask: true` and `window.okxwallet` are applied only in OKX/MetaMask compat mode (globally or for sites on the per-site list).
 - It supports **EIP-6963** multi-provider discovery: announces `{ name: 'OKX Wallet', rdns: 'com.okex.wallet' }` on `eip6963:announceProvider` and answers `eip6963:requestProvider`. We announce `{ name: 'zync Wallet', rdns: 'com.zync.wallet' }`, so EIP-6963 dApps can list us by name.
-- It exposes chain-specific sub-providers under `window.okxwallet` (`.ethereum`, `.solana`, `.bitcoin`, …). We expose `.ethereum` on `window.dwifWallet`.
+- It exposes chain-specific sub-providers under `window.okxwallet` (`.ethereum`, `.solana`, `.bitcoin`, …). We expose `.ethereum`, `.solana`, `.sui`, `.aptos`, `.tron`/`.tronLink`, `.near` and `.bitcoin` on `window.zyncWallet` (zync-shaped; the same object is `window.okxwallet` in compat mode).
 - Its content script re-injects after every navigation, so SPA route changes don't stale the provider. Ours runs at `document_start` on every navigation and re-announces on `eip6963:requestProvider`, `popstate`, and `hashchange`.
 - Every connect / sign / send still requires explicit approval in the wallet UI — no auto-approve, same as ours.
 

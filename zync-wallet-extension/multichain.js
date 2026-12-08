@@ -1,4 +1,4 @@
-// zync Wallet multichain core v1.0.0 — non-EVM families, no new dependencies.
+// zync Wallet multichain core v1.0.3 — non-EVM families, no new dependencies.
 // Derivation: BIP-39 seed (ethers Mnemonic.computeSeed) -> SLIP-0010 ed25519
 // (Solana/Sui/Aptos/NEAR) or BIP-32 secp256k1 via ethers (BTC BIP-84, TRON).
 // Ed25519 signing via WebCrypto (Chrome 137+/Node 20+). Keys exist only in
@@ -171,17 +171,22 @@
 
   // ---- chain registry ---------------------------------------------------------
   // send: native transfer implemented; sign: message signing implemented.
+  // txSign: transaction (BCS/raw-bytes) signing implemented (v1.0.2); send stays false where execution is not implemented.
   const CHAINS = {
     'solana-devnet': { family: 'solana', name: 'Solana Devnet', symbol: 'SOL', decimals: 9, mainnet: false, rpc: 'https://api.devnet.solana.com', explorer: 'https://explorer.solana.com/?cluster=devnet', send: true, sign: true },
+    'solana-testnet': { family: 'solana', name: 'Solana Testnet', symbol: 'SOL', decimals: 9, mainnet: false, rpc: 'https://api.testnet.solana.com', explorer: 'https://explorer.solana.com/?cluster=testnet', send: true, sign: true },
     'solana-mainnet': { family: 'solana', name: 'Solana', symbol: 'SOL', decimals: 9, mainnet: true, rpc: 'https://api.mainnet-beta.solana.com', explorer: 'https://explorer.solana.com', send: true, sign: true },
-    'bitcoin-testnet': { family: 'bitcoin', name: 'Bitcoin Testnet', symbol: 'tBTC', decimals: 8, mainnet: false, api: 'https://mempool.space/testnet/api', explorer: 'https://mempool.space/testnet', send: true, sign: false },
-    'bitcoin-mainnet': { family: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', decimals: 8, mainnet: true, api: 'https://mempool.space/api', explorer: 'https://mempool.space', send: true, sign: false },
+    'bitcoin-testnet': { family: 'bitcoin', name: 'Bitcoin Testnet', symbol: 'tBTC', decimals: 8, mainnet: false, api: 'https://mempool.space/testnet/api', explorer: 'https://mempool.space/testnet', send: true, sign: true },
+    'bitcoin-mainnet': { family: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', decimals: 8, mainnet: true, api: 'https://mempool.space/api', explorer: 'https://mempool.space', send: true, sign: true },
     'tron-nile': { family: 'tron', name: 'TRON Nile Testnet', symbol: 'TRX', decimals: 6, mainnet: false, api: 'https://nile.trongrid.io', explorer: 'https://nile.tronscan.org', send: true, sign: true },
+    'tron-shasta': { family: 'tron', name: 'TRON Shasta Testnet', symbol: 'TRX', decimals: 6, mainnet: false, api: 'https://api.shasta.trongrid.io', explorer: 'https://shasta.tronscan.org', send: true, sign: true },
     'tron-mainnet': { family: 'tron', name: 'TRON', symbol: 'TRX', decimals: 6, mainnet: true, api: 'https://api.trongrid.io', explorer: 'https://tronscan.org', send: true, sign: true },
-    'sui-testnet': { family: 'sui', name: 'Sui Testnet', symbol: 'SUI', decimals: 9, mainnet: false, rpc: 'https://fullnode.testnet.sui.io:443', explorer: 'https://suiscan.xyz/testnet', send: false, sign: true },
-    'sui-mainnet': { family: 'sui', name: 'Sui', symbol: 'SUI', decimals: 9, mainnet: true, rpc: 'https://fullnode.mainnet.sui.io:443', explorer: 'https://suiscan.xyz/mainnet', send: false, sign: true },
-    'aptos-testnet': { family: 'aptos', name: 'Aptos Testnet', symbol: 'APT', decimals: 8, mainnet: false, api: 'https://fullnode.testnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=testnet', send: false, sign: true },
-    'aptos-mainnet': { family: 'aptos', name: 'Aptos', symbol: 'APT', decimals: 8, mainnet: true, api: 'https://fullnode.mainnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=mainnet', send: false, sign: true },
+    'sui-testnet': { family: 'sui', name: 'Sui Testnet', symbol: 'SUI', decimals: 9, mainnet: false, rpc: 'https://fullnode.testnet.sui.io:443', explorer: 'https://suiscan.xyz/testnet', send: false, sign: true, txSign: true },
+    'sui-devnet': { family: 'sui', name: 'Sui Devnet', symbol: 'SUI', decimals: 9, mainnet: false, rpc: 'https://fullnode.devnet.sui.io:443', explorer: 'https://suiscan.xyz/devnet', send: false, sign: true, txSign: true },
+    'sui-mainnet': { family: 'sui', name: 'Sui', symbol: 'SUI', decimals: 9, mainnet: true, rpc: 'https://fullnode.mainnet.sui.io:443', explorer: 'https://suiscan.xyz/mainnet', send: false, sign: true, txSign: true },
+    'aptos-testnet': { family: 'aptos', name: 'Aptos Testnet', symbol: 'APT', decimals: 8, mainnet: false, api: 'https://fullnode.testnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=testnet', send: false, sign: true, txSign: true },
+    'aptos-devnet': { family: 'aptos', name: 'Aptos Devnet', symbol: 'APT', decimals: 8, mainnet: false, api: 'https://fullnode.devnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=devnet', send: false, sign: true, txSign: true },
+    'aptos-mainnet': { family: 'aptos', name: 'Aptos', symbol: 'APT', decimals: 8, mainnet: true, api: 'https://fullnode.mainnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=mainnet', send: false, sign: true, txSign: true },
     'near-testnet': { family: 'near', name: 'NEAR Testnet', symbol: 'NEAR', decimals: 24, mainnet: false, rpc: 'https://rpc.testnet.near.org', explorer: 'https://testnet.nearblocks.io', send: true, sign: true },
     'near-mainnet': { family: 'near', name: 'NEAR', symbol: 'NEAR', decimals: 24, mainnet: true, rpc: 'https://rpc.mainnet.near.org', explorer: 'https://nearblocks.io', send: true, sign: true }
   };
@@ -235,14 +240,14 @@
   // ---- balances ----------------------------------------------------------------
   async function balance(chainId, address) {
     const c = CHAINS[chainId]; if (!c) throw new Error('Unknown chain: ' + chainId);
-    let raw;
+    let raw; const extra = {};
     if (c.family === 'solana') raw = BigInt((await rpc(c.rpc, 'getBalance', [address])).value);
-    else if (c.family === 'bitcoin') { const j = await fetchJson(c.api + '/address/' + encodeURIComponent(address)); raw = BigInt(j.chain_stats.funded_txo_sum - j.chain_stats.spent_txo_sum + j.mempool_stats.funded_txo_sum - j.mempool_stats.spent_txo_sum); }
+    else if (c.family === 'bitcoin') { const j = await fetchJson(c.api + '/address/' + encodeURIComponent(address)); extra.confirmed = BigInt(j.chain_stats.funded_txo_sum - j.chain_stats.spent_txo_sum).toString(); extra.unconfirmed = BigInt(j.mempool_stats.funded_txo_sum - j.mempool_stats.spent_txo_sum).toString(); raw = BigInt(extra.confirmed) + BigInt(extra.unconfirmed); }
     else if (c.family === 'tron') { const j = await fetchJson(c.api + '/v1/accounts/' + encodeURIComponent(address)); raw = BigInt((j.data && j.data[0] && j.data[0].balance) || 0); }
     else if (c.family === 'sui') raw = BigInt((await rpc(c.rpc, 'suix_getBalance', [address])).totalBalance);
     else if (c.family === 'aptos') { const j = await fetchJson(c.api + '/accounts/' + address + '/resources'); const r = (j || []).find((x) => x.type === '0x1::coin::CoinStore<0x1::aptos_coin::AptosCoin>'); raw = BigInt(r ? r.data.coin.value : 0); }
     else if (c.family === 'near') { const j = await rpc(c.rpc, 'query', { request_type: 'view_account', finality: 'final', account_id: address }); raw = BigInt(j.amount); }
-    return { chainId, address, raw: raw.toString(), balance: formatUnits(raw, c.decimals), symbol: c.symbol, mainnet: c.mainnet };
+    return { chainId, address, raw: raw.toString(), balance: formatUnits(raw, c.decimals), symbol: c.symbol, mainnet: c.mainnet, ...extra };
   }
 
   // ---- sends (native transfer; caller MUST have user approval first) ----------
@@ -366,9 +371,150 @@
       const sig = await acct.sign(digest);
       return { address: acct.address, signature: b64(concat(new Uint8Array([0]), sig, acct.pub)) };
     }
+    if (c.family === 'bitcoin') {
+      // v1.0.2: BIP-322 "simple" message signing for P2WPKH (bc1q/tb1q) addresses.
+      const r = await signBitcoinMessage(chainId, payload, index, String(message), ethers);
+      return { address: r.address, signature: r.signature };
+    }
     const sig = await acct.sign(msg);
     return { address: acct.address, signature: c.family === 'solana' ? base58Encode(sig) : b64(sig) };
   }
+  // ---- v1.0.2: Sui / Aptos transaction signing, BIP-322, NEP-413 --------
+  // Shared little-endian / varint helpers (sendBitcoin has its own locals; these are for the new signers).
+  const u32le = (n) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n >>> 0, true); return b; };
+  const u64le = (v) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(v), true); return b; };
+  const varint = (n) => n < 0xfd ? new Uint8Array([n]) : n <= 0xffff ? concat(new Uint8Array([0xfd]), new Uint8Array([n & 255, (n >> 8) & 255])) : concat(new Uint8Array([0xfe]), u32le(n));
+  async function sha256d(b) { return sha256(await sha256(b)); }
+  function reverseBytes(b) { return new Uint8Array([...U8(b)].reverse()); }
+  // Strict DER-encode an ECDSA (r, s) pair (low-S is enforced by ethers' SigningKey).
+  function derEncodeSignature(rHex, sHex) {
+    const derInt = (h) => { let b = unhex(h); while (b.length > 1 && b[0] === 0 && !(b[1] & 0x80)) b = b.slice(1); if (b[0] & 0x80) b = concat(new Uint8Array([0]), b); return concat(new Uint8Array([2, b.length]), b); };
+    const body = concat(derInt(rHex), derInt(sHex));
+    return concat(new Uint8Array([0x30, body.length]), body);
+  }
+
+  // ---- Sui: sign a BCS TransactionData (intent [0,0,0]) -------------------
+  // Sui docs: the signing message is blake2b-256(intent || bcsBytes) with intent
+  // [0,0,0] (TransactionData scope); the signature is flag 0x00 || sig || pubkey, base64.
+  // This signs ONLY — it does not execute/broadcast (no signAndExecuteTransaction).
+  function suiTxDigest(bcsBytes) { return blake2b(concat(new Uint8Array([0, 0, 0]), U8(bcsBytes)), 32); }
+  async function signSuiTransaction(chainId, payload, index, bcsBytes, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'sui') throw new Error('Not a Sui chain: ' + chainId);
+    const bytes = U8(bcsBytes);
+    if (!bytes.length || bytes.length > 65536) throw new Error('Transaction bytes must be 1-65536 bytes.');
+    const acct = await deriveFamily(payload, 'sui', index, ethersLib, c.mainnet);
+    const sig = await acct.sign(suiTxDigest(bytes));
+    return { address: acct.address, signature: b64(concat(new Uint8Array([0]), sig, acct.pub)), transactionBlockBytes: b64(bytes), digest: hex(suiTxDigest(bytes)) };
+  }
+
+  // ---- Aptos: sign a BCS RawTransaction ------------------------------------
+  // Verified against the Aptos spec (aptos-core / signer-aptos KAT): the signing
+  // message is NOT the raw BCS bytes alone — it is
+  //   SHA3-256("APTOS::RawTransaction") || BCS(RawTransaction)
+  // ed25519-signed. The domain hash is b5e97db07fa0bd0e5598aa3643a9bc6f6693bddc1a9fec9e674a461eaa00b193.
+  // The task brief's "no extra hash" guess was wrong; the domain prefix is required
+  // (see the KAT test in tests/test-multichain.cjs).
+  function aptosTxDomainHash() { return sha3_256(enc.encode('APTOS::RawTransaction')); }
+  async function aptosSignRawTx(seed32, rawTxBytes) { // low-level, for test vectors (seed = 32-byte ed25519 seed)
+    const key = await ed25519Key(U8(seed32));
+    const sig = await key.sign(concat(aptosTxDomainHash(), U8(rawTxBytes)));
+    return { signature: hex(sig), publicKey: hex(key.pub) };
+  }
+  async function signAptosTransaction(chainId, payload, index, rawTxBytes, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'aptos') throw new Error('Not an Aptos chain: ' + chainId);
+    const bytes = U8(rawTxBytes);
+    if (!bytes.length || bytes.length > 65536) throw new Error('Transaction bytes must be 1-65536 bytes.');
+    const acct = await deriveFamily(payload, 'aptos', index, ethersLib, c.mainnet);
+    const sig = await acct.sign(concat(aptosTxDomainHash(), bytes));
+    const sigHex = '0x' + hex(sig), pubHex = '0x' + hex(acct.pub);
+    return { address: acct.address, signature: sigHex, publicKey: pubHex, authenticator: { type: 'ed25519', publicKey: pubHex, signature: sigHex } };
+  }
+
+  // ---- BIP-322 "simple" Bitcoin message signing (P2WPKH only) --------------
+  // BIP-322 v2.1.0: message_hash = BIP340-tagged hash (tag "BIP0322-signed-message");
+  // to_spend = version 0, one input (prevout 000...000:FFFFFFFF, scriptSig OP_0 PUSH32[message_hash]),
+  // one 0-value output to the message_challenge scriptPubKey; to_sign spends to_spend:0
+  // with a single 0-value OP_RETURN output. The witness [DERsig+SIGHASH_ALL, pubkey] is
+  // base64-encoded and prefixed "smp". Only bc1q/tb1q P2WPKH addresses (what we derive).
+  async function bip322HashMessage(msgBytes) {
+    const tagHash = await sha256(enc.encode('BIP0322-signed-message'));
+    return sha256(concat(tagHash, tagHash, U8(msgBytes)));
+  }
+  function bip322ToSpendTx(msgHash, hash160) {
+    const scriptSig = concat(new Uint8Array([0x00, 0x20]), U8(msgHash));
+    const scriptPubKey = concat(new Uint8Array([0x00, 0x14]), U8(hash160));
+    return concat(u32le(0), varint(1), new Uint8Array(32), u32le(0xffffffff), varint(scriptSig.length), scriptSig, u32le(0), varint(1), u64le(0n), varint(scriptPubKey.length), scriptPubKey, u32le(0));
+  }
+  async function bip322Sighash(address, message) {
+    const msg = enc.encode(String(message));
+    if (msg.length < 1 || msg.length > 4000) throw new Error('Message must be 1-4000 characters.');
+    const decoded = bech32Decode(address);
+    if (decoded.witver !== 0 || decoded.program.length !== 20) throw new Error('Only P2WPKH (bc1q/tb1q) addresses can sign BIP-322 messages.');
+    const hash160 = decoded.program;
+    const msgHash = await bip322HashMessage(msg);
+    const toSpend = bip322ToSpendTx(msgHash, hash160);
+    const toSpendTxid = await sha256d(toSpend); // internal byte order; display form is reversed
+    const hashPrevouts = await sha256d(concat(toSpendTxid, u32le(0)));
+    const hashSequence = await sha256d(u32le(0));
+    const hashOutputs = await sha256d(concat(u64le(0n), varint(1), new Uint8Array([0x6a])));
+    const scriptCode = concat(new Uint8Array([0x19, 0x76, 0xa9, 0x14]), hash160, new Uint8Array([0x88, 0xac]));
+    // BIP-143 sighash preimage. nVersion is the to_sign version (0 here — NOT 2 as in
+    // real transactions), amount is 0, nSequence/nLockTime are 0, SIGHASH_ALL (1).
+    const preimage = concat(u32le(0), hashPrevouts, hashSequence, toSpendTxid, u32le(0), scriptCode, u64le(0n), u32le(0), hashOutputs, u32le(0), u32le(1));
+    return { sighash: await sha256d(preimage), toSpendTxid: hex(reverseBytes(toSpendTxid)), msgHash: hex(msgHash), hash160: hex(hash160) };
+  }
+  async function bip322SignMessage(privKeyHex, address, message, ethersLib) {
+    const { sighash, toSpendTxid } = await bip322Sighash(address, message);
+    const priv = '0x' + String(privKeyHex).replace(/^0x/, '');
+    const signingKey = new ethersLib.SigningKey(priv);
+    // NB: ethers v6 SigningKey.publicKey is the 65-byte UNCOMPRESSED key; the witness
+    // needs the 33-byte compressed key, so compute it explicitly.
+    const pubCompressed = unhex(ethersLib.SigningKey.computePublicKey(priv, true));
+    const h160 = unhex(ethersLib.ripemd160(ethersLib.sha256(pubCompressed)));
+    const decoded = bech32Decode(address);
+    if (hex(h160) !== hex(decoded.program)) throw new Error('Private key does not match the signing address.');
+    const sig = signingKey.sign('0x' + hex(sighash));
+    const derSig = concat(derEncodeSignature(sig.r.slice(2), sig.s.slice(2)), new Uint8Array([1])); // SIGHASH_ALL
+    const witness = concat(varint(2), varint(derSig.length), derSig, varint(33), pubCompressed);
+    return { signature: 'smp' + b64(witness), address, message: String(message), toSpendTxid };
+  }
+  async function signBitcoinMessage(chainId, payload, index, message, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'bitcoin') throw new Error('Not a Bitcoin chain: ' + chainId);
+    const acct = await deriveFamily(payload, 'bitcoin', index, ethersLib, c.mainnet);
+    const privHex = String(acct.privateKey).replace(/^0x/, '');
+    return bip322SignMessage(privHex, acct.address, message, ethersLib);
+  }
+
+  // ---- NEAR NEP-413 ----------------------------------------------------------
+  // Payload = Borsh({ tag: u32 2147484061, message: String, nonce: [u8;32],
+  // recipient: String, callbackUrl: Option<String> }); sign SHA-256(payload) with ed25519.
+  // The old raw-ed25519 NEAR signMessage stays available (background routes to NEP-413
+  // only when the dApp supplies a recipient); this is the standards-compliant path.
+  function nep413Payload(message, recipient, nonce, callbackUrl) {
+    const str = (s) => { const b = enc.encode(String(s)); const l = new Uint8Array(4); new DataView(l.buffer).setUint32(0, b.length, true); return concat(l, b); };
+    const tag = new Uint8Array(4); new DataView(tag.buffer).setUint32(0, 2147484061, true);
+    const cb = callbackUrl === undefined || callbackUrl === null ? new Uint8Array([0]) : concat(new Uint8Array([1]), str(callbackUrl));
+    return concat(tag, str(message), U8(nonce), str(recipient), cb);
+  }
+  async function signNep413(chainId, payload, index, opts, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'near') throw new Error('Not a NEAR chain: ' + chainId);
+    const message = String(opts.message === undefined ? '' : opts.message);
+    const recipient = String(opts.recipient === undefined ? '' : opts.recipient);
+    if (!message || message.length > 4000) throw new Error('Message must be 1-4000 characters.');
+    if (!recipient) throw new Error('NEP-413 requires a recipient.');
+    let nonce;
+    if (opts.nonce !== undefined && opts.nonce !== null) {
+      nonce = typeof opts.nonce === 'string' ? unb64(String(opts.nonce)) : U8(opts.nonce);
+    } else {
+      nonce = crypto.getRandomValues(new Uint8Array(32));
+    }
+    if (nonce.length !== 32) throw new Error('NEP-413 nonce must be 32 bytes.');
+    const acct = await deriveFamily(payload, 'near', index, ethersLib, c.mainnet);
+    const borsh = nep413Payload(message, recipient, nonce, opts.callbackUrl);
+    const sig = await acct.sign(await sha256(borsh));
+    return { address: acct.address, signature: b64(sig), publicKey: b64(acct.pub), nonce: b64(nonce), message, recipient, callbackUrl: opts.callbackUrl === undefined ? null : opts.callbackUrl };
+  }
+
   // Recipient validation for approval display (no network).
   async function validateRecipient(chainId, to) {
     const c = CHAINS[chainId]; if (!c) throw new Error('Unknown chain: ' + chainId);
@@ -381,5 +527,5 @@
     return to;
   }
 
-  root.ZyncMC = { CHAINS, PATH_TEXT, deriveFamily, deriveAll, balance, send, signMessage, validateRecipient, parseUnits, formatUnits, _test: { base58Encode, base58Decode, base58CheckEncode, base58CheckDecode, bech32Encode, bech32Decode, blake2b, sha3_256, slip10Ed25519, ed25519Key, hex, unhex, concat } };
+  root.ZyncMC = { CHAINS, PATH_TEXT, deriveFamily, deriveAll, balance, send, signMessage, signSuiTransaction, signAptosTransaction, signNep413, signBitcoinMessage, validateRecipient, parseUnits, formatUnits, _test: { base58Encode, base58Decode, base58CheckEncode, base58CheckDecode, bech32Encode, bech32Decode, blake2b, sha3_256, slip10Ed25519, ed25519Key, hex, unhex, concat, suiTxDigest, aptosTxDomainHash, aptosSignRawTx, bip322HashMessage, bip322ToSpendTx, bip322Sighash, bip322SignMessage, nep413Payload, derEncodeSignature, sha256 } };
 })(typeof self !== 'undefined' ? self : globalThis);
