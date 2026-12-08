@@ -16,7 +16,7 @@
 //  - Sites only see your address after you approve a connection; the approval is
 //    remembered per site origin and can be revoked in the popup. Every sign /
 //    send / typed-data request still opens its own approval window.
-// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 importScripts('./vendor/ethers.umd.min.js');
 importScripts('./multichain.js');
 

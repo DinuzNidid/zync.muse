@@ -2,7 +2,7 @@
 
 A Chrome extension wallet like OKX Wallet, built for zync. **v1.0.3 — team v1.0.2 merged additively + identity switch (OKX compat default, zync-native optional global/per-site). Nothing removed/blocked. Testnet-first, mainnet explicit opt-in.** (Audit fixes from the independent v0.3.5 review on top of v0.3.5; see `AUDIT.md`.)
 
-Built by zync.muse · 🔬 zync + 🦞
+Built by 🦁zync.muse🦞 · 🔬 zync + 🦞 claude.ai research · 🦁 muse.ai
 
 ## What's new in v1.0.3 (additive merge — nothing removed)
 
@@ -12,7 +12,7 @@ Built by zync.muse · 🔬 zync + 🦞
 - **Fix — Sui/Aptos blind signing:** Aptos sender decoded and verified = your account or signing is refused; Sui claimed sender verified when supplied; approval carries a blind-signing warning.
 - **Fix — unlock popup gating:** sign/send/switch unlock popup only for already-connected origins (EVM permission, Solana grant, or per-family mc grant); unconnected mc/solana actions get no UI. Connect still prompts.
 - Tests: 75 background, 21 bridge, 15 multichain, 16 auto-detect, 10 popup-UI, 4 wallet-standard = **141, 0 failed**. Not verified in live Chrome this pass.
-- Built by zync.muse · 🔬 zync + 🦞
+- Built by 🦁zync.muse🦞 · 🔬 zync + 🦞 claude.ai research · 🦁 muse.ai
 
 ## What's new in v1.0.2 (additive upgrade — nothing from v1.0.1 removed)
 
@@ -24,7 +24,7 @@ Built by zync.muse · 🔬 zync + 🦞
 - **New — OKX sub-provider shapes.** `window.zyncWallet.okxwallet` groups the same sub-provider objects (`ethereum`, `solana`, `bitcoin`, `sui`, `aptos`, `tronLink`); in takeover mode `window.okxwallet` is still the EVM provider itself (existing behaviour, kept), so `window.okxwallet.<chain>` resolves to the same objects. Solana's sub-provider now reports `isOkxWallet: true`; Bitcoin adds UniSat-style `getBalance` (confirmed/unconfirmed/total in sats) and `signPsbt`/`pushPsbt` which throw `4200` (not implemented yet, with a clear message); TRON adds a `tronWeb`-shaped surface (`ready`, `defaultAddress`, `trx.sign` for messages / `trx.getBalance` in sun, `contract()` → `4200`); Sui/Aptos keep their wallet-standard + native shapes. zync identity (`isDwifWallet`/`isZyncWallet`, EIP-6963 name/rdns) is untouched, and a real OKX install is never overwritten.
 - **Still not done:** Sui `signAndExecuteTransaction` (signing only), Bitcoin `signPsbt`/`pushPsbt`, TRON contract calls and TRON transaction-object signing, live-Chrome verification of the loaded extension.
 - Tests: 74 background, 21 bridge, 15 multichain, 16 auto-detect, 10 popup-UI, 4 wallet-standard = 140, 0 failed. Not verified in a live Chrome with the extension loaded.
-- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 ## What's new in v1.0.1 (OKX-parity audit patch)
 
@@ -34,7 +34,7 @@ Built by zync.muse · 🔬 zync + 🦞
 - **Fixed — EIP-6963** `uuid` is a real UUIDv4; wallet icons are base64 data URIs (wallet-standard `WalletIcon`).
 - **Fixed — Solana** emits wallet-standard `change` events on connect / disconnect.
 - Tests: 74 background, 18 bridge, 8 multichain, 12 auto-detect, 10 popup-UI, 4 wallet-standard. Not verified in a live Chrome with the extension loaded.
-- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 ## What's new in v1.0.0
 
@@ -324,4 +324,4 @@ OpenSea no longer supports testnets. On 2026-12-01 a browser check found: `testn
 
 ## Credits
 
-zync Wallet — built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+zync Wallet — built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026

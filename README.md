@@ -91,7 +91,7 @@ plus a 5-minute watchdog backup and daily report — silent death is not allowed
 Scanner code runs operationally on the VM; it is not part of this repo snapshot.
 
 **BTC1000C crew:** 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu ·
-🔬 zync + 🦞 AI partner. BPHKS single-file HTML puzzle engine is the dominant
+🔬 zync + 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 AI partner. BPHKS single-file HTML puzzle engine is the dominant
 research effort (ML/AI phases §RLA→§SA→§BOP→§PSO→§GEA→§NNS).
 
 ---

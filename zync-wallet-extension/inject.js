@@ -1,7 +1,7 @@
 // Injected into the page (MAIN world) — the EIP-1193 provider dApps talk to.
 // zync Wallet v1.0.3. Registered as a MAIN-world content script in manifest.json
 // (no <script> tag, no web_accessible_resources, works under strict page CSP).
-// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 // Talks to content.js only via window.postMessage, channel DWIF_WALLET_BRIDGE.
 // Never holds a seed or private key. Never signs locally — signing happens in
 // background.js, only after the user approves in an approval window.

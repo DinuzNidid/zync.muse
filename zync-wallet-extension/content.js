@@ -7,7 +7,7 @@
 // v1.0.2: when the connected accounts go from non-empty to [] (revoke, lock,
 // auto-lock), the page also gets a `disconnect` event carrying a ProviderRpcError
 // (code 4900, "Provider disconnected"), alongside the accountsChanged [] event.
-// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 (function () {
   const TARGET = (location.origin && location.origin !== 'null') ? location.origin : '*';
 

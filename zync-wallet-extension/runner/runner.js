@@ -1,5 +1,5 @@
 // dApp Runner — local test dApp for the zync Wallet extension (v1.0.0).
-// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 // Uses only window.ethereum (injected by the extension). No seed, no private
 // key, no transaction by default. The send test is gated behind a checkbox
 // and still needs an approval in the extension.

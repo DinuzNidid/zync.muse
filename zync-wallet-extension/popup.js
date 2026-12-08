@@ -1,5 +1,5 @@
 // Popup UI for zync Wallet v0.3.8 — testnet-first, mainnet opt-in.
-// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 // Never logs or stores a seed phrase / private key. All crypto work is in background.js.
 // Default network is Sepolia testnet. Mainnet chains are listed below, but
 // selecting one shows a MAINNET — REAL VALUE warning and needs a confirm.

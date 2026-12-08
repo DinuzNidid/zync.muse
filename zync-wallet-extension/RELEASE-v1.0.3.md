@@ -19,4 +19,4 @@ Non-EVM bridge (Sui/Aptos/TRON/NEAR/Bitcoin), wallet-standard Solana/Sui/Aptos, 
 Download `zync-wallet-extension-v1.0.3.zip`, unzip, `chrome://extensions` → Developer mode → Load unpacked → select folder. Or source: https://github.com/DinuzNidid/zync.muse/archive/refs/heads/main.zip → `zync-wallet-extension` folder (iconless manifest in repo, Chrome default icon).
 
 Tests 141/141. Testnet-first; mainnet REAL VALUE warning + per-request approval. Never share your seed phrase.
-🔬 zync + 🦞 zync.muse
+🔬 zync + 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞

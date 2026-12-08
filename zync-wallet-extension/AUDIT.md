@@ -2,7 +2,7 @@
 
 Scope: every file in the v0.3.0 package (all five uploaded zips contain the same content). Method: line-by-line review, `ethers` bundle checked against the official npm tarball, then fixes verified with Node self-tests that run the real `background.js`, `inject.js` and `content.js` against a mocked `chrome.*` API.
 
-Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 ## Supply chain / privacy
 | Check | Result |
@@ -57,7 +57,7 @@ Severity is relative to a wallet that can hold real funds. **Fixed** = changed i
 
 Scope: v0.3.1 as shipped. Method: code review plus a probe script that drives the real `background.js` through the same mocked `chrome.*` harness as the test suite. Every item below was reproduced on v0.3.1 before it was fixed, and each fix has a regression test (`tests/test-background.cjs`, section "v0.3.2 regressions"; the tests fail on v0.3.1 and pass on v0.3.2).
 
-Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 | # | Sev | Finding (v0.3.1) | Status |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez �
 
 # v0.3.4 → v0.3.5 (audit of v0.3.4, then custom networks)
 
-Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 Method: the v0.3.4 zip was unpacked and its 54 + 11 tests re-run; derivation re-checked (Hardhat #0–#2, and the passphrase seed against Node's native PBKDF2 incl. non-ASCII); source read line by line. The finding below was reproduced on v0.3.4 before it was fixed. Tests: 69 background + 11 bridge, all passing.
 
@@ -136,7 +136,7 @@ Still open from the v0.3.5 audit (by design or documented): the compat-mode firs
 - zync identities unchanged: `isDwifWallet`, `isZyncWallet`, EIP-6963 `zync Wallet` / `com.zync.wallet`.
 - `inject.js` header version corrected (v0.3.6 -> v1.0.0).
 - Tests: 3 new cases in `tests/test-bridge.cjs` (14 passed); all suites green. Not verified in a live browser.
-- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 ## v1.0.0 patch 2: zync-native identity by default, OKX/MetaMask compat opt-in
 
@@ -144,7 +144,7 @@ Still open from the v0.3.5 audit (by design or documented): the compat-mode firs
 - `takeover` is kept unchanged and relabelled **OKX/MetaMask compat** (no feature removed). New per-site list (`dwif_compat_sites`, max 50 origins, http(s) only, normalized to origin, wallet-UI-only messages `add_compat_site` / `remove_compat_site`): content.js pushes `takeover` for listed origins and the saved mode elsewhere. Forgetting the wallet clears the list.
 - When compat arrives after load, inject.js fires `ethereum#initialized` + `okxwallet#initialized` and re-announces over EIP-6963. dApps that read `window.okxwallet` strictly at script start on an allowlisted site may still need a reload.
 - Tests: bridge 16, background 70, all suites green. Not verified in a live browser.
-- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 
 ## v1.0.0 patch 3: non-EVM dApp bridge (Sui, Aptos, TRON, NEAR, Bitcoin) + devnet/testnet variants
@@ -156,7 +156,7 @@ Still open from the v0.3.5 audit (by design or documented): the compat-mode firs
 - Test fix: the first draft of the new tests failed because `assert.deepStrictEqual([])` compares across the `vm` realm boundary (different `Array.prototype`) and the failure cascaded; tests now check `Array.isArray` + length.
 - Tests: 70 background, 18 bridge, 8 multichain, 12 auto-detect, 10 popup-UI. Not verified in a live browser.
 - Still open: EIP-1193 `disconnect` event; Sui/Aptos tx signing; BIP-322; NEP-413; OKX byte-exact sub-provider shapes.
-- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 ## v1.0.1 patch: OKX-parity audit (inject / popup / multichain)
 
@@ -173,7 +173,7 @@ Question audited: does the extension auto-inject, auto-pop-up connect / approve,
 | Solana, Sui, Aptos, TRON, NEAR, BTC testnet/devnet/mainnet | yes | yes |
 
 Still open (unchanged): EIP-1193 `disconnect` event; Sui/Aptos tx signing; BIP-322; NEP-413; OKX byte-exact sub-provider shapes (zync-native identity is deliberate; OKX compat is opt-in per site); live-browser verification of the loaded extension.
-- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 ## v1.0.2 patch: disconnect event, Sui/Aptos tx signing, BIP-322, NEP-413, OKX sub-provider shapes
 
@@ -191,5 +191,5 @@ Additive upgrade on v1.0.1 — nothing from v1.0.1 was removed, disabled or narr
 Tests: 74 background, 21 bridge, 15 multichain, 16 auto-detect, 10 popup-UI, 4 wallet-standard = 140, 0 failed.
 
 **Live-browser verification — done 2026-12-09 on the VM by cavin.muse (headed Chromium under Xvfb, Playwright).** Chrome 131 first (too old: no WebCrypto Ed25519, so the popup could not derive multichain addresses), then Chrome 159.0.8154.6. Probe page `live-test/probe.html` + `live-test/run-live.mjs`, full result in `live-test/live-probe-2026-12-09-0255.txt`: `window.ethereum` present (`isDwifWallet`/`isZyncWallet` true, `isMetaMask` false in default coexist mode), EIP-6963 announce with valid UUIDv4 + rdns `com.zync.wallet`, wallet-standard finds Solana + Sui + Aptos (Sui/Aptos list `signTransaction`), `window.solana` present, `zyncWallet.okxwallet` groups `ethereum`/`solana`/`bitcoin`/`sui`/`aptos`/`tronLink` with `isOkxWallet: true` on Solana, `chainId 0xaa36a7` (Sepolia), service worker `chrome-extension://gnfhbdbippgkcpaphiilhoaopknncgae/background.js` running, no page errors except a favicon 404. Burner seed imported into the persistent VM profile (`vm-profile/`) via the extension's own import form; after a browser restart + unlock, the popup's derived addresses all MATCH Cavin's burner: EVM `0x6a18969EB94600138bbc70E1E3f1F38BCDa28aD8`, BTC `bc1qnw40xgm2pmqlw23zfehzfamazxx9h0k8qdf835`, Solana `CYjU7mQMZc3MnbziyfRLdvrhxpHQSvfQA6rMQu86SmRn`, TRON `THZZagYxo7vaS4z1NUVoDTBRyEDAoMzntJ`, SUI `0xff92d9c4c5447292989a0350da7d87f36f397ced580d946e590a53fdf37192e7`, NEAR `3d863dcd87048d81b0dea8093c49e1d99b155443978c2319daec2c70a72d854a`. Vault password is random, stored chmod 600 in `VAULT_PASSWORD.txt` next to the profile, never in chat or logs. Launch the installed VM browser anytime with `run-vm-browser.sh`. Still not verified live: approval-popup clicks in a real dApp flow, Sui/Aptos tx signing against a real dApp, BIP-322 verification in an external wallet, NEP-413 verification by a NEAR dApp — those need Cavin's own Chrome and a dApp.
-- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research © 2026
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
