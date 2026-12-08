@@ -46,7 +46,7 @@ Release notes: [`RELEASE-v1.0.4.md`](zync-wallet-extension/RELEASE-v1.0.4.md)
 5. Create/import a wallet — testnet first; never share your seed phrase
 
 Packaged ZIP (with icons): `zync-wallet-extension-v1.0.4.zip`,
-sha256 `768e6e534c63c0db91186199da2357fbcf8549f34a2c56bc5d45f182d36de792`.
+sha256 `8787443b44d2b006a4b71048e757cb682fd94cfc6ff97c37989b403222f65bcf`.
 Chrome Web Store listing not yet (needs developer account/review).
 
 ---

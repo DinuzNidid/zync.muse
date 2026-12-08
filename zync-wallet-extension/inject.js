@@ -536,7 +536,7 @@
     disable: async (chainIds) => { await keplrReq('disable', [chainIds]); },
     getKey: async (chainId) => {
       const k = await keplrReq('getKey', [chainId]);
-      return { name: k.name, algo: k.algo, pubKey: b64dec(k.pubKey), address: b64dec(k.address), bech32Address: k.bech32Address, isNanoLedger: false, isKeystone: false };
+      return { name: k.name, algo: k.algo, pubKey: b64dec(k.pubKey), address: b64dec(k.address), bech32Address: k.bech32Address, ethereumHexAddress: k.ethereumHexAddress, isNanoLedger: false, isKeystone: false };
     },
     signAmino: async (chainId, signer, signDoc, signOptions) => keplrReq('signAmino', [chainId, signer, signDoc, signOptions || {}]),
     signDirect: async (chainId, signer, signDoc, signOptions) => {
@@ -567,6 +567,7 @@
     getOfflineSignerOnlyAmino: (chainId) => offlineSigner(chainId, true),
     getOfflineSignerAuto: async (chainId) => offlineSigner(chainId, false),
     getChainInfosWithoutEndpoints: async () => keplrReq('getChainInfosWithoutEndpoints', []),
+    experimentalSignEIP712CosmosTx_v0: async () => { throw Object.assign(new Error('EIP-712 Cosmos tx signing not supported yet; use signAmino/signDirect.'), { code: 4200 }); },
     getEnigmaUtils: async () => { throw Object.assign(new Error('Enigma/Secret utils not supported.'), { code: 4200 }); },
     getSecret20ViewingKey: async () => { throw Object.assign(new Error('Secret viewing keys not supported.'), { code: 4200 }); }
   };

@@ -39,14 +39,14 @@ const hex = (u) => Buffer.from(u).toString('hex');
       const doc = { chain_id: cid, account_number: '7', sequence: '3', fee: { gas: '200000', amount: [{ denom: chain.denom, amount: '5000' }] }, msgs: [{ type: 'cosmos-sdk/MsgSend', value: { from_address: acct.address, to_address: acct.address, amount: [{ denom: chain.denom, amount: '1' }] } }], memo: '<test>&' };
       const r = await C.signAmino(chain, acct, doc, ethers);
       const sig = Buffer.from(r.signature.signature, 'base64');
-      assert.strictEqual(sig.length, 64);
+      assert.strictEqual(sig.length, chain.ethKey ? 65 : 64); if (chain.ethKey) assert.ok(sig[64] === 0 || sig[64] === 1);
       const bytes = C._test.aminoBytes(doc);
       const digest = chain.ethKey ? ethers.keccak256(bytes) : ethers.sha256(bytes);
-      const pubs = [27, 28].map((v) => { try { return ethers.SigningKey.computePublicKey(ethers.SigningKey.recoverPublicKey(digest, { r: '0x' + hex(sig.slice(0, 32)), s: '0x' + hex(sig.slice(32)), v }), true); } catch (e) { return ''; } });
+      const pubs = [27, 28].map((v) => { try { return ethers.SigningKey.computePublicKey(ethers.SigningKey.recoverPublicKey(digest, { r: '0x' + hex(sig.slice(0, 32)), s: '0x' + hex(sig.slice(32, 64)), v }), true); } catch (e) { return ''; } });
       assert.ok(pubs.includes('0x' + hex(acct.pubCompressed)), cid + ' amino recover');
       const arb = await C.signArbitrary(chain, acct, acct.address, new TextEncoder().encode('hello'), ethers);
-      assert.strictEqual(Buffer.from(arb.signature, 'base64').length, 64);
-      assert.strictEqual(arb.pub_key.type, acct.pubKeyType);
+      assert.strictEqual(Buffer.from(arb.signature, 'base64').length, chain.ethKey ? 65 : 64);
+      assert.strictEqual(arb.pub_key.type, acct.aminoPubKeyType);
     }
   });
   await t('bech32 roundtrip + recipient validation + suggest-chain validation', () => {
@@ -145,7 +145,7 @@ const hex = (u) => Buffer.from(u).toString('hex');
     r = await dapp('substrate:signRaw', [{ address: addr, data: 'hello substrate' }]);
     assert.ok(r.ok, r.error);
     const dec = S.ss58Decode(addr);
-    assert.ok(S.verify(dec.pub, new TextEncoder().encode('<Bytes>hello substrate</Bytes>'), Buffer.from(r.result.signature.slice(2), 'hex')));
+    assert.ok(S.verify(dec.pub, new TextEncoder().encode('<Bytes>hello substrate</Bytes>'), Buffer.from(r.result.signature.slice(4), 'hex')) && r.result.signature.startsWith('0x01'));
     r = await dapp('substrate:signPayload', [{ payload: { address: addr, method: '0x0500' + '00'.repeat(40), era: '0x00', nonce: '0', tip: '0', specVersion: 100, transactionVersion: 1, genesisHash: '0x' + '11'.repeat(32), blockHash: '0x' + '22'.repeat(32), blockNumber: '1', signedExtensions: [] } }]);
     assert.ok(r.ok, r.error); assert.ok(r.result.signature.startsWith('0x01') && r.result.signature.length === 132);
     assert.ok(/blind extrinsic/.test(ctl.seen.detail));

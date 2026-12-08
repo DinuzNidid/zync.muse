@@ -2,7 +2,7 @@
 
 A Chrome extension wallet like OKX Wallet, built for zync. **v1.0.4 — INJ native + Injective EVM, Cosmos ecosystem Keplr-compatible, Substrate ecosystem polkadot.js-compatible (proper sr25519). Additive, nothing removed/blocked. Testnet-first, mainnet explicit opt-in.** (Audit fixes from the independent v0.3.5 review on top of v0.3.5; see `AUDIT.md`.)
 
-Built by 🦁zync.muse🦞 · 🔬 zync + 🦞 claude.ai research · 🦁 muse.ai
+Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 ## What's new in v1.0.4 (additive — nothing removed)
 

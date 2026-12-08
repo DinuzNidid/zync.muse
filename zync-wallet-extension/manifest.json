@@ -111,7 +111,9 @@
     "https://kilt-rpc.dwellir.com/*",
     "https://rpc.darwinia.network/*",
     "https://pacific-rpc.manta.network/*",
-    "https://rpc.vara.network/*"
+    "https://rpc.vara.network/*",
+    "https://sentry.lcd.testnet.injective.network/*",
+    "https://sentry.tm.testnet.injective.network/*"
   ],
   "manifest_version": 3,
   "name": "zync Wallet",

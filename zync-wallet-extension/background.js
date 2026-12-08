@@ -1086,7 +1086,7 @@ async function handleKeplr(origin, method, params) {
   await requireKeplrGrant(origin, chain.chainId);
   const { acct } = await cosmosAcct(chain);
   if (method === 'keplr:getKey') {
-    return { name: 'zync Wallet', algo: acct.algo, pubKey: b64u8(acct.pubCompressed), address: b64u8(acct.addressBytes), bech32Address: acct.address, isNanoLedger: false, isKeystone: false };
+    return { name: 'zync Wallet', algo: acct.algo, pubKey: b64u8(acct.pubCompressed), address: b64u8(acct.addressBytes), bech32Address: acct.address, ethereumHexAddress: chain.ethKey ? '0x' + hexOf(acct.addressBytes) : undefined, isNanoLedger: false, isKeystone: false };
   }
   const signer = String(params[1] || '');
   if (signer && signer !== acct.address) throw E.unauthorized('Signer (' + signer.slice(0, 64) + ') does not match your account (' + acct.address + '). Refusing.');
@@ -1121,13 +1121,13 @@ async function handleKeplr(origin, method, params) {
     if (method === 'keplr:verifyArbitrary') {
       const sigObj = params[3] || {};
       const sig = unb64u8(sigObj.signature || '');
-      if (sig.length !== 64) return false;
+      if (sig.length !== 64 && sig.length !== 65) return false;
       const doc = { chain_id: '', account_number: '0', sequence: '0', fee: { gas: '0', amount: [] }, msgs: [{ type: 'sign/MsgSignData', value: { signer: acct.address, data: b64u8(data) } }], memo: '' };
       const bytes = ZyncCosmos._test.aminoBytes(doc);
       const digest = chain.ethKey ? ethers.keccak256(bytes) : ethers.sha256(bytes);
       for (const v of [27, 28]) {
         try {
-          const pub = ethers.SigningKey.recoverPublicKey(digest, { r: '0x' + hexOf(sig.slice(0, 32)), s: '0x' + hexOf(sig.slice(32)), v });
+          const pub = ethers.SigningKey.recoverPublicKey(digest, { r: '0x' + hexOf(sig.slice(0, 32)), s: '0x' + hexOf(sig.slice(32, 64)), v });
           if (ethers.SigningKey.computePublicKey(pub, true).toLowerCase() === ('0x' + hexOf(acct.pubCompressed)).toLowerCase()) return true;
         } catch (e) {}
       }
@@ -1214,7 +1214,7 @@ async function handleSubstrate(origin, method, params) {
     if (!approved) throw E.rejected('User rejected the signature request.');
     await touch();
     const sig = await ZyncSubstrate.signRaw(acct._kp, data);
-    return { id: p.id || 0, signature: '0x' + hexOf(sig) };
+    return { id: p.id || 0, signature: '0x01' + hexOf(sig) }; // polkadot.js signRaw returns MultiSignature-prefixed
   }
   if (method === 'substrate:signPayload') {
     const payload = p.payload || {};

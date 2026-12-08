@@ -7,7 +7,7 @@
 // Nova / polkadot.js. Signing context "substrate". Verified against
 // @polkadot/util-crypto vectors in tests/test-cosmos-substrate.cjs.
 // Keys only in memory during an approved operation; never logged/stored.
-// 🔬 zync + 🦞 zync.muse · 🦁 muse.ai
+// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞
 (function (root) {
   'use strict';
   const enc = new TextEncoder();

@@ -5,7 +5,7 @@
 // bech32(inj, keccak256(uncompressed pubkey)[12:]), ethsecp256k1 signing over
 // keccak256(sign bytes) for both amino and direct. Keys only in memory during an
 // approved operation; nothing here logs or stores secrets.
-// 🔬 zync + 🦞 zync.muse · 🦁 muse.ai
+// Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞
 (function (root) {
   'use strict';
   const enc = new TextEncoder();
@@ -45,7 +45,7 @@
   // send fee in base denom for 200k gas; dApp sign requests carry their own fees.
   const CHAINS = {
     'injective-1': { family: 'injective', name: 'Injective', symbol: 'INJ', denom: 'inj', decimals: 18, mainnet: true, bech32: 'inj', coinType: 60, ethKey: true, rest: 'https://sentry.lcd.injective.network', rpc: 'https://sentry.tm.injective.network', explorer: 'https://explorer.injective.network', fee: '1000000000000000', send: true, sign: true },
-    'in888': { family: 'injective', name: 'Injective Testnet', symbol: 'INJ', denom: 'inj', decimals: 18, mainnet: false, bech32: 'inj', coinType: 60, ethKey: true, rest: 'https://testnet.sentry.lcd.injective.network', rpc: 'https://testnet.sentry.tm.injective.network', explorer: 'https://testnet.explorer.injective.network', fee: '1000000000000000', send: true, sign: true },
+    'in888': { family: 'injective', name: 'Injective Testnet', symbol: 'INJ', denom: 'inj', decimals: 18, mainnet: false, bech32: 'inj', coinType: 60, ethKey: true, rest: 'https://sentry.lcd.testnet.injective.network', rpc: 'https://sentry.tm.testnet.injective.network', explorer: 'https://testnet.explorer.injective.network', fee: '1000000000000000', send: true, sign: true },
     'cosmoshub-4': { family: 'cosmos', name: 'Cosmos Hub', symbol: 'ATOM', denom: 'uatom', decimals: 6, mainnet: true, bech32: 'cosmos', coinType: 118, rest: 'https://rest.cosmos.directory/cosmoshub', rpc: 'https://rpc.cosmos.directory/cosmoshub', explorer: 'https://www.mintscan.io/cosmos', fee: '5000', send: true, sign: true },
     'theta-testnet-001': { family: 'cosmos', name: 'Cosmos Hub Testnet', symbol: 'ATOM', denom: 'uatom', decimals: 6, mainnet: false, bech32: 'cosmos', coinType: 118, rest: 'https://rest.sentry-01.theta-testnet.polypore.xyz', rpc: 'https://rpc.sentry-01.theta-testnet.polypore.xyz', explorer: 'https://explorer.theta-testnet.polypore.xyz', fee: '5000', send: true, sign: true },
     'osmosis-1': { family: 'cosmos', name: 'Osmosis', symbol: 'OSMO', denom: 'uosmo', decimals: 6, mainnet: true, bech32: 'osmo', coinType: 118, rest: 'https://rest.cosmos.directory/osmosis', rpc: 'https://rpc.cosmos.directory/osmosis', explorer: 'https://www.mintscan.io/osmosis', fee: '5000', send: true, sign: true },
@@ -129,12 +129,16 @@
       family: chain.family, chainId: chain.chainId, address: bech32Encode(chain.bech32, addrBytes),
       addressBytes: addrBytes, path, privateKey: node.privateKey, pubCompressed,
       algo: chain.ethKey ? 'ethsecp256k1' : 'secp256k1',
-      pubKeyType: chain.ethKey ? '/injective.crypto.v1beta1.ethsecp256k1.PubKey' : '/cosmos.crypto.secp256k1.PubKey'
+      pubKeyType: chain.ethKey ? '/injective.crypto.v1beta1.ethsecp256k1.PubKey' : '/cosmos.crypto.secp256k1.PubKey',
+      aminoPubKeyType: chain.ethKey ? 'injective/PubKeyEthSecp256k1' : 'tendermint/PubKeySecp256k1'
     };
   }
   function signDigest(acct, digest, ethersLib) {
     const sig = new ethersLib.SigningKey(acct.privateKey).sign('0x' + hex(digest));
-    return concat(unhex(sig.r), unhex(sig.s)); // 64-byte r||s, low-S via ethers
+    // Cosmos secp256k1: 64-byte r||s. Injective ethsecp256k1: 65-byte r||s||v (v = recovery id 0/1).
+    return acct.algo === 'ethsecp256k1'
+      ? concat(unhex(sig.r), unhex(sig.s), new Uint8Array([sig.v - 27]))
+      : concat(unhex(sig.r), unhex(sig.s));
   }
   async function digestFor(chain, bytes, ethersLib) {
     return chain.ethKey ? unhex(ethersLib.keccak256(U8(bytes))) : sha256(bytes);
@@ -153,7 +157,7 @@
     return enc.encode(json);
   }
   function stdSignature(acct, sigBytes) {
-    return { pub_key: { type: acct.pubKeyType, value: b64(acct.pubCompressed) }, signature: b64(sigBytes) };
+    return { pub_key: { type: acct.aminoPubKeyType || acct.pubKeyType, value: b64(acct.pubCompressed) }, signature: b64(sigBytes) };
   }
   async function signAmino(chain, acct, signDoc, ethersLib) {
     const bytes = aminoBytes(signDoc);

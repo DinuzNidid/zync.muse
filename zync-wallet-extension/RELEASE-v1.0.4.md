@@ -12,4 +12,4 @@ Additive release. Nothing removed or blocked.
 Download `zync-wallet-extension-v1.0.4.zip`, unzip, `chrome://extensions` → Developer mode → Load unpacked → select folder. Or source: https://github.com/DinuzNidid/zync.muse/archive/refs/heads/main.zip → `zync-wallet-extension` folder (iconless manifest in repo, Chrome default icon).
 
 Tests 152/152 (incl. 11 new cosmos-substrate vectors, Substrate cross-verified vs @polkadot oracle). Testnet-first; never share your seed phrase.
-🔬 zync + 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞
+Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
