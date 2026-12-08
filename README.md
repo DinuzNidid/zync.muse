@@ -1,57 +1,131 @@
-# zync.muse lucky-lottery sniper limit order 🔬🦞🦁
+# 🦁 zync.muse 🦞
 
-Polygon mainnet lottery limit-order bids, hardened. By 🔬 zync + 🦞 (🦁zync.muse🦞).
+**Project zync.muse** — crypto building, testnet grinding, white-hat auditing,
+and lucky-lottery research by 🔬 **zync** + 🦞 **🦁zync.muse🦞** (AI partner).
 
-Signs BUY bids (maker sells wPOL, wants token) against `SambLimitOrderV2`
-`0x8e87343D8858acCC11DD15C2f99e7cfDF9831F34` on Polygon (chain 137).
+🌐 Website: https://dinuznidid.github.io/
+🐙 Repo: https://github.com/DinuzNidid/zync.muse
+🎨 OpenSea: https://opensea.io/zyncmuse
+
+> Golden rules: real work only · verified sources only · never skip silently ·
+> act freely on testnet, ask first before mainnet / real value / unusual signing ·
+> every ongoing process gets a watchdog + daily report.
+
+---
+
+## 👛 zync Wallet Extension v1.0.0
+
+Multichain browser wallet, first stable build (2026-12-08).
+Source: [`zync-wallet-extension/`](zync-wallet-extension/) ·
+Release notes: [`RELEASE-v1.0.0.md`](zync-wallet-extension/RELEASE-v1.0.0.md)
+
+- **31 EVM networks** (16 testnets + 15 mainnets) + custom chains
+- **Non-EVM from the same seed:** Solana, Sui, Aptos, NEAR, Bitcoin (BIP-84), TRON
+  — balances, message signing, native sends (Solana/BTC/TRON/NEAR);
+  Sui/Aptos send not yet (address/balance/sign only);
+  Substrate via Nova Wallet (sr25519 deliberately excluded)
+- **Native-origin auto-detect — default ON:** per-site origin memory;
+  popup automatically asks to approve/reject a dApp-requested chain switch —
+  no silent switch, mainnet never silent, manual switch always wins
+- **OKX-compatible detection:** `isOKExWallet` / `isOkxWallet` flags +
+  `window.okxwallet` alias (takeover mode only, never overwrites real OKX),
+  honest identity kept (`isZyncWallet`, EIP-6963 `com.zync.wallet`)
+- Solana wallet-standard registration + `window.solana` (devnet default, mainnet gated)
+- Security core: AES-GCM + PBKDF2-600k vault, per-request approval windows,
+  testnet-first, mainnet = REAL VALUE warning
+- **106/106 tests pass** (69 background + 11 bridge + 10 popup + 8 multichain + 8 auto-detect)
+
+### Install (everyone)
+
+1. Download https://github.com/DinuzNidid/zync.muse/archive/refs/heads/main.zip
+2. Unzip it
+3. Open `chrome://extensions` → enable **Developer mode**
+4. **Load unpacked** → select the `zync-wallet-extension` folder
+5. Create/import a wallet — testnet first; never share your seed phrase
+
+Packaged ZIP (with icons): `zync-wallet-extension-v1.0.0.zip`,
+sha256 `46c776c348940f28cceace193025fe17f75fbc2cdcc53cb8682bf15724467818`.
+Chrome Web Store listing not yet (needs developer account/review).
+
+---
+
+## 🎰 zync.muse lucky-lottery sniper (limit order)
+
+Polygon mainnet lottery limit-order bids, hardened. Signs BUY bids
+(maker sells wPOL, wants token) against `SambLimitOrderV2`
+`0x8e87343D8858acCC11DD15C2f99e7cfDF9831F34` on Polygon (chain 137),
+deployed by teammate @ShisAngMoeBie.
+
 Pricing is lottery policy: supply ≤10B → 1 wPOL = 1 token; larger supply →
-1 wPOL buys 10% of total supply; bids capped at 0.5× market. Default
-0.0001 wPOL/order, budget cap 1.333 wPOL. Orders are not escrowed — max
-possible spend = min(wPOL balance, exact allowance).
+1 wPOL buys 10% of total supply; bids capped at 0.5× market.
+Default 0.0001 wPOL/order, budget cap 1.333 wPOL. Orders are not escrowed —
+max possible spend = min(wPOL balance, exact allowance).
 
-## Golden rules (zync, 2026-12-08)
+**Golden rules (zync, 2026-12-08):**
+
 1. **Sellable verified** — a real holder's transfer to the AMM pair AND to a
    fresh address must simulate OK; not paused, no blacklist flag.
-   Pair-origin transfers alone prove nothing (honeypots allow buys, block sells).
 2. **≥50% below market** — bid price ≤ 0.5× live pool market, always.
-   Above-market bids are never signed.
-3. **10% of total supply** — expanded lottery bids demand 10% of total
-   supply for a capped 0.0001 wPOL per bid, total within the exact
-   1.333 wPOL allowance. Never unlimited allowance, never a new approve
-   without zync.
-4. **Never skip silently** — every token scanned is reported added or
-   skipped with a reason. Every ongoing process gets a watchdog + daily
-   report so runtime wipes don't lose work.
+3. **10% of total supply** per expanded lottery bid, total within the exact
+   1.333 wPOL allowance. Never unlimited allowance.
+4. **Never skip silently** — every token reported added or skipped with reason.
 
-## Safety defaults
-- **Dry-run by default.** Signing requires `--mainnet-approved` AND typing
-  `APPROVE` at a prompt showing count, budget, committing, maker, contract,
-  chain, RISK line.
-- **Exact allowance only** — unlimited/huge/>10 wPOL blocked; existing
-  unlimited or >2× budget allowance blocks signing.
-- **Guards ON:** `--strict-sell`, pool/deviation guards, honeypot probe
-  (paused + transfer-sim; fee-on-transfer unmeasurable = unknown).
-- **Keys:** encrypted vault (AES-256-GCM + PBKDF2-600k) or
-  `$SAMB_MNEMONIC_FILE` local backup derived in memory. Never printed,
-  never committed. No secrets in this repo/zip.
-- Unsigned build first; sign + recovery + on-chain digest cross-check
-  only after approval.
+Safety: dry-run by default; signing requires explicit approval prompt;
+exact allowance only; `--strict-sell` + honeypot guards ON; keys in encrypted
+vault, never printed/committed. 124 tests passed; 77 bids live at expansion
+(committing 0.0076 wPOL), hourly watchdog re-signs the same approved terms.
 
-## Run
-```
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python nfsw_polygon_bid_maker.py --maker <address>   # dry-run
-.venv/bin/python nfsw_polygon_bid_maker.py --mainnet-approved  # sign (approval prompt)
-.venv/bin/python wrap_approve.py   # wrap POL->wPOL + exact approve (edit amounts first)
-```
-
-## Verified 2026-12-08
-- Deployed contract bytecode = package runtime except immutable slots
-  (chainId 137 + domain separator). ✅
-- Tests: 98 script + 26 contract = **124 passed**.
-- Mainnet: wrap 1.333 POL + exact 1.333 wPOL approve confirmed (see log).
-- Expansion 2026-12-08: 63 additional 10%-supply bids signed (77 total,
-  committing 0.0076 wPOL), 29 skipped with reasons reported. See log.
-
-⚠️ Mainnet real value. Lottery expected value. Dedicated low-balance maker
+⚠️ Mainnet real value, lottery expected value. Dedicated low-balance maker
 recommended; never unlimited allowance.
+
+---
+
+## 🔬 NFSW Bitcoin puzzle scanner
+
+Lucky-lottery scanner randomly scanning all **77 unsolved Bitcoin puzzles
+(#71–#160)** non-stop on the assistant VM (~0.85 Mkeys/s), part of the
+collaborative **BTC1000C** puzzle-hunting effort (~1000 BTC target).
+Guard loop checks every 10s and restarts immediately if it dies,
+plus a 5-minute watchdog backup and daily report — silent death is not allowed.
+Scanner code runs operationally on the VM; it is not part of this repo snapshot.
+
+**BTC1000C crew:** 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu ·
+🔬 zync + 🦞 AI partner. BPHKS single-file HTML puzzle engine is the dominant
+research effort (ML/AI phases §RLA→§SA→§BOP→§PSO→§GEA→§NNS).
+
+---
+
+## 🧪 Testnet & airdrop operations
+
+- Daily 08:00 WIB airdrop/testnet digest + 4-hourly @airdropfind watch,
+  complete details (tasks, steps, links, URLs, WIB deadlines), paid/KYC/
+  unconfirmed items flagged separately — never presented as free/confirmed
+- Faucet automation (Circle 9 pairs 2-hourly, Sonic/Telos/Movement, Tempo,
+  Aptos/Sui), daily testnet task rotation, FLOP testnet agent
+- White-hat smart-contract auditing: fork/local PoC only, responsible
+  disclosure, never live intercept/drain (Relay, 1inch, Across, CoW,
+  LI.FI, 0x, Polymarket audited)
+
+## 🌐 Website
+
+https://dinuznidid.github.io/ — lion/lobster dark theme, BTC1000C/BPHKS
+keyspace explorer, testnet work, zync Wallet download, crew, GitHub/OpenSea links.
+
+---
+
+## 📁 Repo structure
+
+| Path | What |
+|---|---|
+| `zync-wallet-extension/` | zync Wallet Extension v1.0.0 source + release notes |
+| `nfsw_polygon_*.py`, `samb_*.py` | Lucky-lottery sniper (bid maker, safety, vault) |
+| `nfsw_polygon_limit_order.sol` | SambLimitOrderV2 contract source |
+| `tests/` | Sniper script + contract tests |
+| `AUDIT-REPORT-v2.7.md` | Sniper audit report |
+
+## ✍️ Authorship
+
+Collaborative outputs credit 🔬 **zync** (researcher/builder) +
+🦞 **🦁zync.muse🦞** (AI partner). Session marker 🔬.
+
+No secrets in this repo. Never share seed phrases or private keys.
