@@ -1,0 +1,94 @@
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "inject.js"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "js": [
+        "content.js"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "description": "Testnet-first multichain wallet for zync: EVM + Solana/BTC/TRON/Sui/Aptos/NEAR, native-origin auto-detect default on, OKX-compatible detection, per-request approval, mainnet REAL VALUE warning.",
+  "host_permissions": [
+    "https://ethereum-sepolia-rpc.publicnode.com/*",
+    "https://sepolia.base.org/*",
+    "https://sepolia-rollup.arbitrum.io/*",
+    "https://sepolia.optimism.io/*",
+    "https://rpc-amoy.polygon.technology/*",
+    "https://data-seed-prebsc-1-s1.bnbchain.org/*",
+    "https://rpc.testnet.arc.io/*",
+    "https://rpc.testnet.chain.robinhood.com/*",
+    "https://ethereum-rpc.publicnode.com/*",
+    "https://mainnet.base.org/*",
+    "https://arb1.arbitrum.io/*",
+    "https://mainnet.optimism.io/*",
+    "https://polygon-bor-rpc.publicnode.com/*",
+    "https://bsc-dataseed.bnbchain.org/*",
+    "https://rpc.mainnet.arc.io/*",
+    "https://rpc.mainnet.chain.robinhood.com/*",
+    "https://ethereum-hoodi-rpc.publicnode.com/*",
+    "https://rpc.sepolia.linea.build/*",
+    "https://sepolia-rpc.scroll.io/*",
+    "https://sepolia.era.zksync.dev/*",
+    "https://rpc.sepolia.mantle.xyz/*",
+    "https://api.avax-test.network/*",
+    "https://testnet-rpc.monad.xyz/*",
+    "https://rpc.chiadochain.net/*",
+    "https://rpc.linea.build/*",
+    "https://rpc.scroll.io/*",
+    "https://mainnet.era.zksync.io/*",
+    "https://rpc.mantle.xyz/*",
+    "https://api.avax.network/*",
+    "https://rpc.gnosischain.com/*",
+    "https://forno.celo.org/*",
+    "https://api.devnet.solana.com/*",
+    "https://api.mainnet-beta.solana.com/*",
+    "https://mempool.space/*",
+    "https://nile.trongrid.io/*",
+    "https://api.trongrid.io/*",
+    "https://fullnode.testnet.sui.io/*",
+    "https://fullnode.mainnet.sui.io/*",
+    "https://fullnode.testnet.aptoslabs.com/*",
+    "https://fullnode.mainnet.aptoslabs.com/*",
+    "https://rpc.testnet.near.org/*",
+    "https://rpc.mainnet.near.org/*"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "zync Wallet",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "version": "1.0.0",
+  "minimum_chrome_version": "111"
+}
